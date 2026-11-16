@@ -1,0 +1,7 @@
+# Auto QC overlay for CVAT. Copied next to CVAT's docker-compose.yml by install.sh.
+# Docker Compose merges this file automatically; CVAT's own files stay untouched.
+# Undo: delete this file and the qc-overlay/ folder, then `docker compose up -d cvat_ui`.
+services:
+  cvat_ui:
+    volumes:
+      - ./qc-overlay/qc-inject.conf:/etc/nginx/conf.d/qc-inject.conf:ro

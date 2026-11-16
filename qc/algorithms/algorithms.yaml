@@ -1,0 +1,354 @@
+# The algorithm library shown on the "Rule & thuật toán" page (Vietnamese, for reviewers and devs).
+#
+# 12 techniques in 4 groups (A-D), from the original list of 14 (Temporal Difference and Optical
+# Flow were removed on 15/11/2026: no rule with code used them; add them back with the temporal /
+# image rules that need them). They are measures, problems or families of methods built from
+# existing math / computer-science terms, NOT standard algorithms with a single author. A rule is
+# not limited to this list: a new technique is added as a new entry + file when a rule needs it.
+#
+# One entry per mixin in qc/algorithms/ (key = the class `name`).
+# Tests check: every mixin has an entry, every public function of the mixin is described in
+# `functions` and nothing else is.
+#
+# Fields: number (1-12), group (key of `groups`), name, nature (what kind of thing it is), summary,
+#         how (formula / idea), methods (typical methods), aliases, input, output, usage (QC uses),
+#         limitations, applies (keys of applies_to), needs_image, references (only when verified),
+#         functions (function of the class -> meaning), planned.
+
+groups:
+  A: { name: "Basic Geometry", vi: "Hình học cơ bản", scope: "Khoảng cách, chồng lấn, vị trí trong vùng, độ lệch khỏi trục, hướng / góc" }
+  B: { name: "Shape & Topology", vi: "Hình dạng và cấu trúc", scope: "Tính hợp lệ đa giác, điểm cực trị / vùng bao, thứ tự landmark, tỷ lệ hình dạng" }
+  C: { name: "Statistics", vi: "Thống kê", scope: "Tìm giá trị khác thường trong tập số liệu hay chuỗi thời gian" }
+  D: { name: "Temporal & Computer Vision", vi: "Video và thị giác máy tính", scope: "Ghép đối tượng giữa các frame, căn chỉnh tọa độ" }
+
+applies_to:
+  box: "Box"
+  polygon: "Polygon"
+  mask: "Mask"
+  skeleton: "Skeleton / keypoint"
+  attribute: "Thuộc tính"
+  frame: "Frame"
+  track: "Track (video)"
+  image: "Ảnh (pixel)"
+
+algorithms:
+  # ===== A. Basic Geometry ======================================================
+  euclidean_distance:
+    number: 1
+    group: A
+    name: "Euclidean Distance"
+    nature: "Phép đo khoảng cách Euclid (metric), không phải một phương pháp nhận dạng đối tượng."
+    summary: "Khoảng cách đường thẳng giữa hai điểm 2D, tính theo pixel."
+    how: "d = √((x₂ − x₁)² + (y₂ − y₁)²). Có bản chuẩn hóa: chia cho một độ dài tham chiếu (bề rộng mặt, đường chéo box)."
+    methods: ["Khoảng cách Euclid", "Khoảng cách chuẩn hóa theo kích thước đối tượng"]
+    input: "Hai tọa độ (x, y)"
+    output: "Số thực không âm (px)"
+    usage:
+      - "Điểm bị trùng / dồn cục"
+      - "Độ xa giữa các keypoint, khoảng cách các cặp mí mắt"
+      - "Khoảng cách landmark giữa các frame"
+    limitations:
+      - "Nên chuẩn hóa theo kích thước mặt / đối tượng khi so giữa người hoặc camera khác nhau"
+      - "Khoảng cách không đủ để kết luận sai ngữ nghĩa"
+    applies: [skeleton, box]
+    functions:
+      euclidean: "Khoảng cách giữa hai điểm (px)"
+      normalized_distance: "Khoảng cách chia cho độ dài tham chiếu (bề rộng mặt, đường chéo box...); không tính được khi độ dài tham chiếu ≤ 0"
+      coincident_pairs: "Các cặp điểm cách nhau dưới eps px (điểm đặt chồng lên nhau)"
+      near_origin: "Các điểm nằm ở gốc (0, 0): thường là điểm chưa được đặt"
+
+  iou_overlap:
+    number: 2
+    group: A
+    name: "IoU / Overlap Ratio"
+    nature: "Hai họ phép đo độ chồng lấn, gộp vào một mục; không đồng nghĩa với nhau."
+    summary: "Đo hai vùng (box / polygon / mask) chồng lên nhau bao nhiêu."
+    how: "IoU(A, B) = diện tích(A ∩ B) / diện tích(A ∪ B). Overlap ratio phải ghi rõ mẫu số, ví dụ diện tích(A ∩ B) / diện tích(A)."
+    methods: ["IoU (Jaccard)", "Overlap ratio theo diện tích một vùng", "Độ tràn ra ngoài vùng chứa"]
+    aliases: ["Jaccard index"]
+    input: "Hai vùng (box / polygon / mask)"
+    output: "Giá trị tỷ lệ trong [0, 1]"
+    usage:
+      - "Hai bounding box trùng lặp"
+      - "Mask / box không khớp"
+      - "Vùng annotation có bao phủ vùng tham chiếu không"
+    limitations:
+      - "Hai đối tượng thật có thể chồng lấn: IoU cao một mình không chứng minh bị vẽ trùng"
+    applies: [box, mask, polygon]
+    functions:
+      intersection_box: "Box giao của hai box, không có khi hai box không chạm nhau"
+      iou: "IoU của hai box, trong [0, 1]"
+      overlap_ratio: "Phần diện tích của box thứ nhất bị box thứ hai phủ, trong [0, 1]"
+      spill: "Số px lớn nhất mà một box tràn ra ngoài box chứa nó (0 khi nằm gọn bên trong)"
+
+  point_in_polygon:
+    number: 3
+    group: A
+    name: "Point-in-Polygon"
+    nature: "Bài toán hình học, có nhiều thuật toán giải như Ray Casting hoặc Winding Number."
+    summary: "Một điểm nằm trong, ngoài hay trên biên của một đa giác."
+    how: "Ray casting: kẻ tia ngang từ điểm, đếm số lần cắt các cạnh; lẻ là trong, chẵn là ngoài. Điểm cách cạnh dưới ngưỡng thì xếp riêng là 'trên biên'."
+    methods: ["Ray Casting (even-odd)", "Winding Number", "Trường hợp riêng: điểm trong hình chữ nhật"]
+    input: "Một điểm + polygon"
+    output: "inside / outside / boundary"
+    usage:
+      - "Keypoint thuộc vùng cơ thể / đối tượng nào"
+      - "Điểm có nằm trong vùng polygon tham chiếu (ví dụ khung ảnh, box người)"
+    limitations:
+      - "Phải có polygon tham chiếu đáng tin cậy"
+      - "Điểm ở ngay đường viền cần xử lý riêng"
+    applies: [skeleton, box, polygon]
+    functions:
+      locate_point: "Vị trí của điểm so với polygon: inside, outside hoặc boundary (ray casting)"
+      inside_rect: "Điểm có nằm trong hình chữ nhật không (tính cả biên và dung sai px)"
+      rect_overflow: "Box vượt ra ngoài từng cạnh của hình chữ nhật bao nhiêu px (chỉ liệt kê cạnh bị vượt)"
+
+  point_line_distance:
+    number: 4
+    group: A
+    name: "Point-to-Line Distance"
+    nature: "Phép đo hình học."
+    summary: "Khoảng cách vuông góc từ một điểm tới đường thẳng tham chiếu."
+    how: "d = |(b − a) × (p − a)| / |b − a| với đường thẳng qua a và b. Khoảng cách tới đoạn thẳng [a, b] là biến thể khác: dừng ở hai đầu mút."
+    methods: ["Khoảng cách tới đường thẳng", "Khoảng cách có dấu (điểm nằm phía nào của đường)", "Khoảng cách tới đoạn thẳng", "Độ lệch của dãy điểm khỏi đường nối hai đầu", "Fit đường thẳng (bình phương tối thiểu toàn phần)"]
+    input: "Một điểm + đường thẳng xác định bằng hai điểm"
+    output: "Khoảng cách (px)"
+    usage:
+      - "Sống mũi 10–13 không thẳng"
+      - "Điểm lông mày / môi lệch khỏi trục tham chiếu"
+    limitations:
+      - "Mũi và các đường nét trên mặt không luôn thẳng khi quay đầu: dùng ngưỡng mềm"
+      - "Hai điểm đầu – cuối trùng nhau thì không có đường thẳng"
+    applies: [skeleton]
+    functions:
+      line_distance: "Khoảng cách từ điểm tới đường thẳng qua a, b; không tính được khi a trùng b"
+      signed_line_offset: "Khoảng cách có dấu từ điểm tới đường a → b (dương: bên phải hướng đi trên màn hình)"
+      fit_line: "Đường thẳng khớp nhất với một tập điểm (bình phương tối thiểu toàn phần / PCA): một điểm trên đường và hướng"
+      segment_distance: "Khoảng cách từ điểm tới đoạn thẳng [a, b]"
+      chain_deviation: "Độ lệch của các điểm giữa một dãy khỏi đường nối điểm đầu và điểm cuối (ví dụ sống mũi)"
+
+  angle_vector:
+    number: 5
+    group: A
+    name: "Angle / Vector Analysis"
+    nature: "Tên nhóm phép toán do thư viện này gộp; không phải tên chính thức của một thuật toán."
+    summary: "Góc, hướng, phép chiếu và dấu định hướng từ các điểm / vector."
+    how: "Tích vô hướng (góc, phép chiếu), tích có hướng (bên trái / phải, chiều quay). Trong ảnh trục y hướng xuống."
+    methods: ["Dot product", "Cross product", "Vector projection", "Góc giữa hai vector", "Orientation test", "PCA 2D (hướng chính của tập điểm)"]
+    input: "Hai hay nhiều điểm / vector"
+    output: "Góc, hướng, phép chiếu hoặc dấu định hướng"
+    usage:
+      - "Độ gấp khúc ở lông mày / viền mắt"
+      - "Điểm đảo thứ tự, hướng các đoạn landmark"
+      - "Sắp thứ tự điểm theo trục của khuôn mặt khi đầu nghiêng"
+    limitations:
+      - "Định nghĩa trục và chiều trái / phải đúng quy ước"
+      - "Vector có độ dài gần 0 không có hướng"
+    applies: [skeleton]
+    functions:
+      vector: "Vector từ a tới b"
+      dot: "Tích vô hướng"
+      cross: "Tích có hướng (thành phần z): dương khi v quay theo chiều kim đồng hồ so với u trên màn hình"
+      angle_between: "Góc giữa hai vector (độ, 0–180); không tính được với vector độ dài 0"
+      bend_angle: "Góc gấp tại b của đường a → b → c (0 = thẳng, 180 = quay ngược)"
+      turn_direction: "Chiều quay a → b → c trên màn hình: +1 cùng chiều kim đồng hồ, −1 ngược, 0 thẳng hàng"
+      project_on_axis: "Vị trí của điểm chiếu lên trục a → b (0 ở a, 1 ở b)"
+      principal_direction: "Hướng chính của một tập điểm (PCA 2D) và độ thuôn dài (1 = thẳng hàng); không cho biết chiều trái / phải"
+
+  # ===== B. Shape & Topology ====================================================
+  polygon_validity:
+    number: 6
+    group: B
+    name: "Polygon Validity"
+    nature: "Nhóm phép kiểm tra tính hợp lệ hình học, không phải một thuật toán duy nhất."
+    summary: "Polygon có phải một hình hợp lệ, không suy biến."
+    how: "Đếm đỉnh phân biệt, tính diện tích theo công thức shoelace, tìm các cặp cạnh không kề nhau cắt nhau (tự cắt)."
+    methods: ["Kiểm tra self-intersection", "Số đỉnh phân biệt", "Diện tích (shoelace)", "Vòng biên và cấu trúc đa giác"]
+    input: "Polygon"
+    output: "Hợp lệ / không hợp lệ + lý do"
+    usage:
+      - "Polygon tự cắt"
+      - "Diện tích bằng 0"
+      - "Đỉnh bị lặp làm hình suy biến"
+    limitations:
+      - "Polygon hợp lệ về toán học vẫn có thể sai guideline hoặc sai vị trí trong ảnh"
+    applies: [polygon]
+    functions:
+      shoelace_area: "Diện tích polygon (công thức shoelace), 0 khi dưới 3 điểm"
+      distinct_vertices: "Số đỉnh sau khi gộp các đỉnh trùng nhau"
+      self_intersections: "Các cặp cạnh không kề nhau cắt nhau (polygon khép kín hoặc đường hở)"
+
+  convex_hull_extremum:
+    number: 7
+    group: B
+    name: "Convex Hull / Extremum"
+    nature: "Hai khái niệm riêng gộp vào một mục: Convex Hull là bài toán dựng bao lồi; Extremum là phép tìm phần tử cực trị theo hướng / trục."
+    summary: "Bao lồi của một tập điểm, và điểm ngoài cùng theo một hướng."
+    how: "Bao lồi: Andrew's Monotone Chain (sắp theo x, dựng nửa dưới và nửa trên). Cực trị: chiếu mọi điểm lên hướng cần xét, lấy min / max."
+    methods: ["Andrew's Monotone Chain", "Graham Scan", "Min / max sau phép chiếu"]
+    input: "Tập điểm"
+    output: "Đa giác bao lồi hoặc điểm cực trị"
+    usage:
+      - "Đuôi / khóe mắt, mép môi có phải điểm ngoài cùng theo trục của bộ phận không"
+      - "Phát hiện điểm bất thường về hình dạng"
+    limitations:
+      - "Bao lồi làm mất vùng lõm"
+      - "Cực trị theo trục x của ảnh có thể sai khi đầu quay / nghiêng: chiếu lên trục của khuôn mặt"
+    references:
+      - "A. M. Andrew (1979), Another efficient algorithm for convex hulls in two dimensions"
+      - "R. L. Graham (1972), An efficient algorithm for determining the convex hull of a finite planar set"
+    applies: [skeleton]
+    functions:
+      convex_hull: "Các đỉnh của bao lồi theo thứ tự (Andrew's Monotone Chain)"
+      extreme_points: "Tên điểm có hình chiếu nhỏ nhất và lớn nhất theo một hướng (mặc định trái nhất / phải nhất ảnh)"
+      extremum_gap: "Điểm đang xét còn cách vị trí ngoài cùng bao xa (0 = chính nó là điểm ngoài cùng)"
+
+  geometry_topology:
+    number: 8
+    group: B
+    name: "Geometry Topology"
+    nature: "Nhãn nhóm mô tả (Geometric / Topological Consistency Checks), không phải tên chuẩn của một thuật toán."
+    summary: "Quan hệ giữa các landmark có đúng cấu trúc mong đợi: thứ tự theo trục, các cạnh không cắt nhau."
+    how: >-
+      Thứ tự: mỗi cặp (A, B) khai báo trong rule, A phải đứng trước B theo trục x (trái → phải) hoặc y (trên → dưới).
+      Cấu trúc: nối các điểm theo đúng các cạnh của bộ phận, hai cạnh không chung điểm mà cắt nhau là viền bị xoắn.
+    methods: ["Thứ tự keypoint theo trục", "Kiểm tra dãy đơn điệu có dung sai", "Dãy con tăng dài nhất (chỉ ra điểm đặt sai)", "Segment intersection", "Orientation test", "Kiểm tra adjacency theo skeleton schema"]
+    input: "Landmark, các cạnh và topology mong đợi"
+    output: "Đúng / sai quan hệ, vị trí bất thường"
+    usage:
+      - "Lông mày 0–4 / 5–9 bị đảo thứ tự, đuôi / khóe mắt đảo trái phải, sống mũi đánh số ngược"
+      - "Viền mắt bị xoắn"
+      - "Kiểm tra đúng các cặp mí trên / dưới"
+    limitations:
+      - "ID tăng dần không nhất thiết là các cạnh đi theo vòng hình học đúng: dùng topology thật của từng bộ phận, không tự nối 14 → 15 → … → 21"
+      - "Bên trái ảnh là bên phải của người đối diện camera; quay đầu mạnh có thể làm đảo thứ tự hợp lệ"
+    applies: [skeleton]
+    functions:
+      axis_order_errors: "Các cặp điểm (A, B) mà A không đứng trước B theo trục x hoặc y"
+      sequence_breaks: "Các vị trí mà dãy giá trị (vị trí điểm dọc một trục, theo thứ tự mong đợi) bị lùi lại quá dung sai"
+      out_of_order: "Các vị trí phải dời đi để dãy tăng dần (ngoài dãy con tăng dài nhất): chỉ ra điểm bị đặt sai thứ tự"
+      misplaced: "Điểm đặt sai thứ tự trong dãy (có dung sai); một cặp đổi chỗ mà không biết điểm nào sai thì trả cả hai"
+      edge_crossings: "Các cặp cạnh của bộ phận cắt nhau (cạnh chung điểm thì không xét)"
+      ring_edges: "Các cạnh của một vòng khép kín qua các điểm theo thứ tự cho trước"
+
+  shape_ratio:
+    number: 9
+    group: B
+    name: "Shape Ratio Analysis"
+    nature: "Nhóm phép đo tỷ lệ hình dạng, không phải một thuật toán chuẩn duy nhất."
+    summary: "Tỷ lệ vô thứ nguyên mô tả hình dạng: rộng / cao, tỉ lệ hai khoảng cách, độ mở mắt / miệng."
+    how: "Rộng / cao của box; khoảng cách cặp điểm thứ nhất chia khoảng cách cặp thứ hai; độ mở = trung bình các khoảng cách dọc chia khoảng cách ngang (EAR của mắt, MAR của miệng)."
+    methods: ["Width / Height ratio", "Normalized distances", "Eye Aspect Ratio (EAR)", "Mouth Aspect Ratio (MAR)"]
+    input: "Tập điểm / box / mask"
+    output: "Tỷ lệ vô thứ nguyên"
+    usage:
+      - "Box nhỏ hoặc méo bất thường"
+      - "Tỷ lệ mở mắt, tỷ lệ miệng, tỷ lệ khuôn mặt"
+    limitations:
+      - "EAR tính từ annotation chỉ nói annotation biểu diễn mắt mở / nhắm thế nào, không độc lập chứng minh mắt thật sự đang nhắm"
+      - "Mỗi sơ đồ keypoint có thể cần công thức (cặp điểm) riêng"
+    references:
+      - "T. Soukupová, J. Čech (2016), Real-Time Eye Blink Detection using Facial Landmarks (EAR)"
+    applies: [box, skeleton]
+    functions:
+      box_dimensions: "Chiều rộng và chiều cao của box (px)"
+      aspect_ratio: "Rộng / cao; không tính được khi chiều cao bằng 0"
+      distance_ratio: "Khoảng cách cặp điểm thứ nhất chia khoảng cách cặp thứ hai"
+      opening_ratio: "Độ mở = trung bình khoảng cách dọc / khoảng cách ngang (EAR, MAR)"
+
+  # ===== C. Statistics ==========================================================
+  statistical_outlier:
+    number: 10
+    group: C
+    name: "Statistical Outlier Detection"
+    nature: "Nhóm phương pháp thống kê."
+    summary: "Tìm giá trị khác thường trong một dãy số đo (kích thước, khoảng cách, góc, tỷ lệ, sai số)."
+    how: >-
+      Z-score = (x − trung bình) / độ lệch chuẩn. IQR: ngoài [Q1 − k·IQR, Q3 + k·IQR]. MAD (robust z-score) =
+      (x − trung vị) / (1,4826 · MAD), ít bị chính các giá trị bất thường kéo lệch. Rolling median để làm mượt chuỗi thời gian.
+    methods: ["Z-score", "IQR (Tukey fences)", "Median Absolute Deviation (MAD)", "Sàn độ chính xác đo cho robust z-score", "Rolling median", "Phân vị để đặt ngưỡng"]
+    input: "Dãy số đo: kích thước box, khoảng cách, góc, tỷ lệ, residual"
+    output: "Các giá trị bất thường và độ lệch"
+    usage:
+      - "Box thay đổi kích thước bất thường"
+      - "Khoảng cách landmark hiếm gặp"
+      - "Sai số chuyển động quá lớn"
+      - "Đặt ngưỡng cho rule từ phân vị 1–99 % trên dữ liệu đã gán đúng"
+    limitations:
+      - "Giá trị hiếm không đồng nghĩa annotation sai"
+      - "So sánh theo cùng camera, cùng người / track, cùng tư thế"
+      - "MAD bằng 0 (hơn nửa số giá trị giống nhau) thì không tính được điểm"
+    applies: [box, skeleton, track]
+    functions:
+      zscores: "Z-score của từng giá trị; không tính được khi độ lệch chuẩn bằng 0"
+      iqr_bounds: "Hai ngưỡng Tukey (Q1 − k·IQR, Q3 + k·IQR); cần ít nhất 4 giá trị"
+      robust_zscores: "Robust z-score theo MAD, có sàn độ chính xác đo (min_scale) để số liệu gần như giống hệt nhau không bị phóng đại; không tính được khi thang đo bằng 0"
+      outlier_indices: "Vị trí các giá trị bất thường theo cách chọn: mad, zscore hoặc iqr"
+      rolling_median: "Trung vị trượt theo cửa sổ (số lẻ)"
+      percentile: "Phân vị q (0–100) để đặt ngưỡng từ dữ liệu"
+
+  # ===== D. Temporal & Computer Vision ==========================================
+
+  object_matching:
+    number: 11
+    group: D
+    name: "Object Matching"
+    nature: "Bài toán ghép các đối tượng giữa các frame, không phải một thuật toán duy nhất."
+    summary: "Ghép đối tượng của frame t với frame t + 1 (hoặc hai tập đối tượng) sao cho tổng chi phí nhỏ nhất."
+    how: >-
+      Tạo ma trận chi phí từ IoU, khoảng cách tâm, tỷ lệ box hoặc landmark, rồi giải bài toán gán cặp bằng thuật toán
+      Hungarian (Kuhn–Munkres, O(n³)). Cặp có chi phí vượt ngưỡng bị từ chối, thành đối tượng không ghép được.
+    methods: ["Cost matrix (1 − IoU, khoảng cách tâm, landmark)", "Hungarian algorithm / Linear Sum Assignment"]
+    aliases: ["Kuhn–Munkres", "Linear Sum Assignment"]
+    input: "Tập object frame t và t + 1"
+    output: "Các cặp tương ứng và các object không ghép được"
+    usage:
+      - "Track ID bị đổi bất thường"
+      - "Object mất một frame rồi xuất hiện lại"
+      - "Ghép đúng người trong cabin, ghép box ↔ skeleton"
+    limitations:
+      - "Hungarian chỉ tối ưu theo chi phí đã tính; tự nó không biết hai object có phải cùng người không"
+      - "Phải có ngưỡng từ chối ghép"
+    references:
+      - "H. W. Kuhn (1955), The Hungarian method for the assignment problem"
+      - "J. Munkres (1957), Algorithms for the Assignment and Transportation Problems"
+    applies: [track, box, skeleton]
+    functions:
+      cost_matrix: "Ma trận chi phí cho mọi cặp (hàng = tập thứ nhất, cột = tập thứ hai)"
+      hungarian: "Cách gán cặp tối ưu (tổng chi phí nhỏ nhất); ma trận chữ nhật được tự bù"
+      match: "Gán cặp Hungarian rồi từ chối cặp vượt ngưỡng chi phí: trả về cặp ghép, hàng và cột không ghép được"
+
+
+  geometric_registration:
+    number: 12
+    group: D
+    name: "Geometric Registration"
+    nature: "Nhóm phương pháp căn chỉnh hình học giữa hai tập điểm hoặc hai ảnh."
+    summary: "Căn chỉnh hai tập điểm tương ứng và đo phần còn lại mà phép biến đổi không giải thích được."
+    how: >-
+      Ước lượng phép biến đổi T đưa tập điểm frame t về frame t + 1: tịnh tiến, đồng dạng (tỉ lệ + xoay + tịnh tiến,
+      Procrustes / Umeyama dạng đóng) hoặc affine (bình phương tối thiểu). RANSAC chọn mô hình theo đa số điểm, bỏ qua
+      vài điểm sai. Residual của mỗi điểm = chuyển động riêng của nó sau khi trừ chuyển động chung.
+    methods: ["Translation / Rotation / Scale", "Affine transform", "Procrustes analysis", "Umeyama estimation", "RANSAC", "Hình mẫu trung vị (Procrustes tổng quát)", "Đồng dạng + co giãn dọc theo nhóm điểm (mí mắt mở / khép)"]
+    input: "Các cặp điểm tương ứng (hoặc ảnh)"
+    output: "Phép biến đổi T, điểm sau căn chỉnh và residual"
+    usage:
+      - "Phân biệt một landmark nhảy khỏi chuyển động chung với trường hợp cả đầu đang di chuyển"
+    limitations:
+      - "Không cần pixel nếu có điểm tương ứng"
+      - "Phép affine 2D khó mô tả quay đầu 3D, che khuất hay biểu cảm mạnh"
+    references:
+      - "S. Umeyama (1991), Least-squares estimation of transformation parameters between two point patterns"
+      - "M. A. Fischler, R. C. Bolles (1981), Random Sample Consensus (RANSAC)"
+    applies: [skeleton, track]
+    functions:
+      fit_translation: "Độ dịch trung bình (tx, ty) từ tập điểm nguồn sang tập đích"
+      fit_similarity: "Phép đồng dạng (tỉ lệ, xoay, tịnh tiến) khớp nhất theo bình phương tối thiểu (Umeyama 2D)"
+      apply_similarity: "Áp phép đồng dạng lên các điểm"
+      similarity_params: "Đọc phép đồng dạng thành tỉ lệ, góc xoay (độ), tx, ty"
+      fit_affine: "Phép affine khớp nhất theo bình phương tối thiểu (cần 3 điểm không thẳng hàng)"
+      residuals: "Khoảng cách giữa mỗi điểm sau căn chỉnh và điểm đích (px)"
+      ransac_similarity: "Phép đồng dạng bền vững (RANSAC): trả về phép biến đổi và các điểm khớp (inlier)"
+      fit_similarity_group_scale: "Phép đồng dạng khi mỗi nhóm điểm được co giãn riêng theo chiều dọc (ví dụ mí trên / mí dưới mở, khép độc lập): trả về phép biến đổi và hệ số của từng nhóm"
+      leave_one_out_residuals: "Với từng điểm: khớp bằng các điểm còn lại (đồng dạng + co giãn theo nhóm) rồi đo điểm đó lệch bao nhiêu (vector px); điểm sai không làm lệch phép khớp dùng để xét chính nó"
+      median_shape: "Hình mẫu điển hình của nhiều tập điểm cùng tên: căn từng tập về hình đang có (RANSAC), lấy trung vị từng điểm, lặp lại"

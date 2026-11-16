@@ -1,0 +1,69 @@
+# Fixed lists used to classify QC rules (the filters of the QC Auto page).
+# Every rule entry (rules/rules.yaml, rules/catalog.yaml) declares, besides its id:
+#   domain:      one key of `domains`
+#   area:        one part key below (the object is derived from the part)
+#   error_type:  one key of `error_types`
+#   description: plain-language explanation of the annotation mistake it catches
+# Add a value here first, then use it in a rule. Keep at most 2 levels (object -> part).
+
+domains:
+  common: "Chung"
+  dms: "DMS"
+  oms: "OMS"
+
+error_types:
+  missing:    "Thiếu / thừa"
+  geometry:   "Vị trí & hình dạng"
+  order:      "Thứ tự"
+  occlusion:  "Che khuất"
+  attribute:  "Thuộc tính"
+  relation:   "Quan hệ giữa object"
+  temporal:   "Theo thời gian"
+
+# object -> parts. Part keys are unique across all objects (a rule's `area` is a part key).
+objects:
+  general:
+    name: "Chung"
+    parts:
+      box:        "Box"
+      polygon:    "Polygon / mask"
+      skeleton:   "Skeleton"
+      attribute:  "Thuộc tính"
+      label:      "Nhãn"
+      frame:      "Frame / track"
+  face:
+    name: "Khuôn mặt"
+    parts:
+      eyebrow:    "Lông mày"
+      eye:        "Mắt"
+      nose:       "Mũi"
+      mouth:      "Miệng / môi"
+      face:       "Cả khuôn mặt"
+  body:
+    name: "Cơ thể"
+    parts:
+      head:       "Đầu / cổ"
+      shoulder:   "Vai"
+      elbow:      "Khuỷu tay"
+      wrist:      "Cổ tay"
+      hip:        "Hông"
+      body:       "Cả cơ thể"
+  hand:
+    name: "Bàn tay"
+    parts:
+      finger:     "Ngón tay"
+      hand:       "Cả bàn tay"
+  occupant:
+    name: "Người ngồi"
+    parts:
+      seat:       "Vị trí ghế"
+      seatbelt:   "Dây an toàn"
+      child:      "Trẻ em"
+      occupant:   "Cả người"
+  object:
+    name: "Vật thể"
+    parts:
+      phone:       "Điện thoại"
+      drink_smoke: "Đồ uống / thuốc lá"
+      child_seat:  "Ghế trẻ em"
+      left_item:   "Đồ để quên"

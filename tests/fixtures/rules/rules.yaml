@@ -1,0 +1,228 @@
+# Frozen rule file for the tests: every live rule plus demo rules whose classes are in
+# tests/demo_rules.py (phone, EAR, 9-point demo face...), so every algorithm trait keeps an
+# end-to-end test. Same format as rules/rules.yaml.
+
+rules:
+  # ===== 1. Pre-submit checks: boxes, attributes, polygons, masks ================
+
+  - id: OUT_OF_IMAGE
+    domain: common
+    area: box
+    error_type: geometry
+    description: Box hoặc điểm bị kéo ra ngoài khung ảnh
+    severity: error
+    title: "Nằm ngoài ảnh"
+    hint: "kéo box/điểm vào trong ảnh; điểm ở ngoài khung hình thì đánh outside."
+    source: "Luật chung: box ngoài ảnh"
+
+  - id: BOX_TOO_SMALL
+    domain: common
+    area: box
+    error_type: geometry
+    description: Box nhỏ bất thường (thường do click nhầm), dưới 2×2 px
+    severity: error
+    title: "Box quá nhỏ"
+    hint: "kéo box to hơn, hoặc xóa nếu vẽ nhầm."
+    source: "Luật chung: box quá nhỏ"
+    note: "Ngưỡng tạm; đặt theo phân vị kích thước box trên dữ liệu đã gán."
+
+  - id: DUPLICATE_BOX
+    domain: common
+    area: box
+    error_type: missing
+    description: 'Một object bị vẽ hai lần: hai box cùng label trùng nhau ≥ 95%'
+    severity: error
+    title: "Bị vẽ trùng"
+    hint: "hai object cùng loại gần như chồng khít nhau, xóa bớt một cái."
+    source: "Luật chung: box trùng cùng class"
+
+  - id: MISSING_REQUIRED_ATTR
+    domain: common
+    area: attribute
+    error_type: attribute
+    description: Quên chọn thuộc tính bắt buộc, để trống hoặc để unknown
+    severity: error
+    title: "Chưa chọn thuộc tính"
+    hint: "chọn giá trị cho các thuộc tính còn trống / 'unknown'."
+    source: "Luật chung: thiếu thuộc tính bắt buộc"
+    note: "CVAT luôn điền giá trị mặc định, nên nên đặt mặc định trung tính 'unknown' cho attribute bắt buộc."
+
+  - id: INVALID_ATTR
+    domain: common
+    area: attribute
+    error_type: attribute
+    description: Thuộc tính có giá trị không nằm trong danh sách cho phép
+    severity: error
+    title: "Giá trị thuộc tính không hợp lệ"
+    hint: "chọn lại giá trị trong danh sách cho phép."
+    source: "Luật chung: giá trị thuộc tính không hợp lệ"
+
+  - id: INVALID_POLYGON
+    domain: common
+    area: polygon
+    error_type: geometry
+    description: Polygon tự cắt, hoặc diện tích gần bằng 0
+    severity: error
+    title: "Polygon không hợp lệ"
+    hint: "vẽ lại polygon: ít nhất 3 điểm, các cạnh không cắt nhau."
+    source: "Luật chung: polygon tự cắt"
+
+  - id: MASK_BOX_MISMATCH
+    domain: common
+    area: polygon
+    error_type: relation
+    description: Mask và box của cùng một object lệch nhau
+    severity: warning
+    title: "Mask lệch box"
+    hint: "chỉnh mask hoặc box cho khớp nhau."
+    source: "Luật chung: mask lệch box"
+
+  # ===== 2. Keypoints ============================================================
+  # Point names below follow the sample `face` skeleton (11-19): adjust to the real schema.
+
+  - id: SKELETON_POINT_MISMATCH
+    domain: common
+    area: skeleton
+    error_type: missing
+    description: Skeleton thiếu, thừa hoặc lặp điểm so với schema (ví dụ không đủ 50 điểm)
+    tags: [face-50]
+    severity: error
+    title: "Skeleton sai số điểm"
+    hint: "vẽ lại skeleton theo đúng mẫu của label."
+    source: "Luật chung: đủ số điểm"
+    note: "Cấu trúc skeleton đúng schema (thiếu/thừa/lặp điểm)."
+
+  - id: FACE_REQUIRED_POINT_MISSING
+    domain: dms
+    area: face
+    error_type: missing
+    description: (demo 9 điểm) Điểm bắt buộc (11, 14) bị bỏ trống hoặc đánh outside
+    tags: [face-9-demo]
+    severity: error
+    title: "Thiếu điểm bắt buộc"
+    hint: "đặt các điểm bắt buộc (không để outside)."
+    source: "Luật chung: đủ số điểm"
+    note: "Điểm bắt buộc phải hiển thị (không outside)."
+
+  - id: LR_SWAP
+    domain: dms
+    area: eye
+    error_type: order
+    description: (demo 9 điểm) Điểm mắt bên trái và bên phải bị đảo
+    tags: [face-9-demo, left-right]
+    severity: warning
+    title: "Có thể đảo trái/phải"
+    hint: "kiểm tra lại thứ tự các điểm; nếu đặt nhầm bên thì đổi lại."
+    skip_tainted: true
+    source: "Luật chung: điểm bị đảo trái/phải"
+    note: "Quay đầu mạnh có thể làm đảo thứ tự hợp lệ, nên để warning."
+
+  - id: ABNORMAL_GEOMETRY
+    domain: dms
+    area: eye
+    error_type: geometry
+    description: (demo 9 điểm) Mắt rộng hoặc hẹp bất thường so với khoảng cách giữa các điểm khác
+    tags: [face-9-demo]
+    severity: warning
+    title: "Hình dạng skeleton bất thường"
+    hint: "kiểm tra vị trí các điểm được nêu, có thể đặt lệch."
+    skip_tainted: true
+    source: "Luật chung: hình học bất thường (tỉ lệ khoảng cách)"
+    note: "Ngưỡng tạm; thay bằng phân vị 1-99% trên dữ liệu đã gán đúng."
+
+  - id: POINT_HIDDEN_NOT_FLAGGED
+    domain: common
+    area: skeleton
+    error_type: occlusion
+    description: Điểm bị che nhưng đặt chồng lên điểm khác hoặc ở (0,0), mà không đánh cờ occluded
+    severity: warning
+    title: "Điểm có thể bị che mà chưa đánh cờ"
+    hint: "nếu điểm bị che thì đánh occluded; nằm ngoài khung thì đánh outside."
+    skip_tainted: true
+    source: "Luật chung: điểm bị che thiếu cờ visibility"
+    note: "Chỉ bắt dấu hiệu gián tiếp (điểm chồng nhau, điểm ở (0,0)). Che thật sự cần reviewer nhìn ảnh."
+
+
+
+
+
+
+
+
+  # ===== Supporting integrity checks =============================================
+
+  - id: UNKNOWN_LABEL
+    domain: common
+    area: label
+    error_type: missing
+    description: Dùng label không có trong project
+    severity: error
+    title: "Label không thuộc project"
+    hint: "đổi sang label đúng của project."
+    source: "Luật chung: schema"
+
+  - id: WRONG_SHAPE_TYPE
+    enabled: false
+    domain: common
+    area: label
+    error_type: missing
+    description: Vẽ sai kiểu hình cho label (label kiểu box mà vẽ polygon)
+    severity: error
+    title: "Sai kiểu hình"
+    hint: "vẽ lại bằng đúng kiểu hình của label (box, polygon, ...)."
+    source: "Luật chung: schema"
+
+
+  # ===== Demo rules (9-point face, phone) =========================================
+
+  - id: EYE_OCC
+    domain: dms
+    area: eye
+    error_type: occlusion
+    description: (demo 9 điểm) Trong 9 điểm mắt, một số đánh occluded, số còn lại thì không
+    tags: [face-9-demo, occlusion]
+    title: "Cụm điểm mắt có trạng thái che lẫn lộn"
+    hint: "đánh occluded cho cả 9 điểm mắt, hoặc bỏ occluded cho cả 9 điểm."
+    severity: error
+    skip_tainted: true
+    source: "Guideline mục 3.4 (TODO: cập nhật theo guideline thật)"
+    note: "Ngưỡng 'dưới 3 điểm nhìn thấy' cần người/model kiểm; rule chỉ kiểm tính nhất quán."
+
+  - id: EYE_STATE_EAR
+    domain: dms
+    area: eye
+    error_type: attribute
+    description: eye_state = open nhưng landmark cho thấy mắt đang nhắm, hoặc ngược lại (đo bằng độ mở mắt EAR)
+    tags: [face-9-demo, eye-closure]
+    enabled: false
+    title: "eye_state không khớp với độ mở của mắt"
+    hint: "nhìn lại ảnh: mắt đang mở thì chọn open, đang nhắm thì chọn closed; nếu đúng thì đặt lại các điểm mí mắt."
+    severity: warning
+    skip_tainted: true
+    source: "Guideline mục 3.5 (TODO)"
+    note: "Ngưỡng tạm; thay bằng phân vị 1–99% của EAR trên dữ liệu đã gán đúng."
+
+  - id: PHONE_BOX
+    domain: dms
+    area: phone
+    error_type: relation
+    description: phone_usage = true nhưng chưa vẽ box điện thoại
+    tags: [face-9-demo, phone]
+    title: "Đang dùng điện thoại nhưng chưa vẽ box điện thoại"
+    hint: "vẽ box 'phone' quanh điện thoại; nếu tài xế không dùng điện thoại thì bỏ chọn phone_usage."
+    severity: error
+    skip_tainted: true
+    source: "Guideline mục 4.2 (TODO)"
+
+  - id: PHONE_BOX_REV
+    domain: dms
+    area: phone
+    error_type: relation
+    description: Có box điện thoại nhưng chưa bật phone_usage
+    tags: [face-9-demo, phone]
+    title: "Có box điện thoại nhưng phone_usage chưa bật"
+    hint: "nếu tài xế đang dùng điện thoại thì bật phone_usage; nếu điện thoại chỉ nằm trong xe thì giữ nguyên."
+    severity: warning
+    skip_tainted: true
+    source: "Guideline mục 4.2 (TODO)"
+    note: "Có điện thoại trong khung nhưng có thể không phải tài xế đang dùng."

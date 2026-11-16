@@ -1,0 +1,2060 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QC Auto</title>
+<style>
+  /* Palette and metrics follow CVAT's UI (Ant Design) so the page feels native inside CVAT. */
+  :root {
+    --primary: #1890ff; --primary-hover: #40a9ff; --primary-soft: #e6f7ff; --primary-border: #91d5ff;
+    --text: #262626; --text-2: #595959; --muted: #8c8c8c; --faint: #bfbfbf;
+    --border: #d9d9d9; --split: #f0f0f0; --bg: #f0f2f5; --card: #ffffff; --hover: #fafafa;
+    --red: #cf1322; --red-bg: #fff1f0; --red-bd: #ffa39e;
+    --gold: #d48806; --gold-bg: #fffbe6; --gold-bd: #ffe58f;
+    --green: #389e0d; --green-bg: #f6ffed; --green-bd: #b7eb8f;
+    --orange: #d46b08; --orange-bg: #fff7e6; --orange-bd: #ffd591;
+    --cyan: #08979c; --cyan-bg: #e6fffb; --cyan-bd: #87e8de;
+    --geek: #1d39c4; --geek-bg: #f0f5ff; --geek-bd: #adc6ff;
+    --gray-bg: #fafafa; --gray-bd: #d9d9d9;
+    --shadow: 0 6px 16px 0 rgba(0,0,0,.08), 0 3px 6px -4px rgba(0,0,0,.12), 0 9px 28px 8px rgba(0,0,0,.05);
+    --card-shadow: 0 1px 2px rgba(0,0,0,.03), 0 1px 6px -1px rgba(0,0,0,.02), 0 2px 4px rgba(0,0,0,.02);
+    --radius: 6px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.5715 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif; }
+  button, input, textarea { font: inherit; color: inherit; }
+  .mono { font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace; }
+  [hidden] { display: none !important; }
+
+  /* ---------- app bar ---------- */
+  .appbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 28px; height: 48px; padding: 0 24px; background: #fff; border-bottom: 1px solid var(--split); }
+  .nav { display: flex; gap: 4px; height: 100%; overflow-x: auto; }
+  .nav a { display: flex; align-items: center; gap: 6px; padding: 0 14px; color: var(--text-2); text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .nav a:hover { color: var(--primary-hover); }
+  .nav a[aria-current="page"] { color: var(--primary); border-bottom-color: var(--primary); font-weight: 500; }
+  .soon { font-size: 11px; color: var(--muted); background: var(--split); border-radius: 8px; padding: 0 6px; }
+
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 20px 24px 48px; }
+  .ph { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .ph h1 { font-size: 20px; font-weight: 600; line-height: 28px; margin: 0; }
+  .ph p { margin: 2px 0 0; color: var(--muted); }
+  .ph .sp { flex: 1; }
+  .upd { color: var(--muted); font-size: 12px; display: inline-flex; align-items: center; gap: 8px; }
+
+  /* ---------- section switch ---------- */
+  .switch { display: inline-flex; background: #fff; border: 1px solid var(--split); border-radius: 8px; padding: 3px; gap: 2px; margin-bottom: 16px; }
+  .switch button { border: none; background: none; padding: 6px 18px; border-radius: 6px; cursor: pointer; color: var(--text-2); display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+  .switch button:hover { color: var(--text); }
+  .switch button[aria-selected="true"] { background: var(--primary); color: #fff; }
+  .switch .n { font-size: 12px; background: rgba(0,0,0,.06); border-radius: 10px; padding: 0 8px; font-variant-numeric: tabular-nums; }
+  .switch button[aria-selected="true"] .n { background: rgba(255,255,255,.25); }
+
+  /* ---------- toolbar ---------- */
+  .toolbar { background: #fff; border: 1px solid var(--split); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; }
+  .search { position: relative; }
+  .search input { width: 100%; height: 36px; padding: 4px 34px 4px 36px; border: 1px solid var(--border); border-radius: var(--radius); transition: border-color .2s, box-shadow .2s; font-size: 14px; }
+  .search input:hover { border-color: var(--primary-hover); }
+  .search input:focus { outline: none; border-color: var(--primary-hover); box-shadow: 0 0 0 2px rgba(24,144,255,.2); }
+  .search input::-webkit-search-cancel-button { display: none; }
+  .search .ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--faint); }
+  .search .clr { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: none; background: none; color: var(--faint); cursor: pointer; font-size: 16px; padding: 2px 6px; border-radius: 4px; }
+  .search .clr:hover { color: var(--text-2); }
+  .frow { display: grid; gap: 12px; margin-top: 12px; }
+  .frow.c5 { grid-template-columns: 1fr 1.5fr 1.2fr 1.4fr 1.3fr; }
+  .frow.c4 { grid-template-columns: repeat(4, 1fr); }
+  .f .lbl { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+  .chips:empty { display: none; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--gray-bg); border: 1px solid var(--split); border-radius: 4px; padding: 0 4px 0 8px; font-size: 12px; line-height: 22px; }
+  .chip small { color: var(--muted); }
+  .chip button { border: none; background: none; cursor: pointer; color: var(--muted); padding: 0 2px; font-size: 14px; line-height: 1; }
+  .chip button:hover { color: var(--text); }
+  .link { border: none; background: none; color: var(--primary); cursor: pointer; padding: 2px 4px; font-size: 13px; }
+  .link:hover { color: var(--primary-hover); }
+
+  /* select (antd look) */
+  .dd { position: relative; }
+  .sel { width: 100%; min-height: 32px; display: flex; align-items: center; gap: 6px; padding: 2px 30px 2px 11px; position: relative; background: #fff; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; text-align: left; transition: border-color .2s, box-shadow .2s; }
+  .sel:hover { border-color: var(--primary-hover); }
+  .sel[aria-expanded="true"], .sel:focus-visible { border-color: var(--primary-hover); box-shadow: 0 0 0 2px rgba(24,144,255,.2); outline: none; }
+  .sel .ph0 { color: var(--faint); }
+  .sel .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sel .n { background: var(--primary-soft); color: var(--primary); border-radius: 10px; padding: 0 7px; font-size: 12px; margin-left: auto; }
+  .sel svg { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); transition: transform .2s; }
+  .sel[aria-expanded="true"] svg { transform: translateY(-50%) rotate(180deg); }
+  .menu { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 100%; max-height: 360px; overflow: auto; background: #fff; border-radius: 8px; box-shadow: var(--shadow); padding: 4px; }
+  .opt { display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+  .opt:hover { background: #f5f5f5; }
+  .opt.on { background: var(--primary-soft); }
+  .opt input { accent-color: var(--primary); margin: 0; width: 14px; height: 14px; }
+  .opt .c { margin-left: auto; padding-left: 16px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .opt.parent { font-weight: 500; }
+  .opt.child { padding-left: 34px; }
+  .menu .foot { border-top: 1px solid var(--split); margin-top: 4px; padding: 4px 8px 0; }
+  .menu .none { padding: 6px 12px; color: var(--muted); font-size: 13px; }
+
+  /* ---------- list ---------- */
+  .lbar { display: flex; align-items: center; gap: 12px; margin: 4px 2px 10px; color: var(--muted); font-size: 13px; }
+  .lbar .sp { flex: 1; }
+  .lbar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .lbar input { accent-color: var(--primary); }
+  .ghead { display: flex; align-items: baseline; gap: 8px; margin: 18px 2px 10px; font-weight: 600; color: var(--text); }
+  .ghead:first-child { margin-top: 4px; }
+  .ghead small { color: var(--muted); font-weight: 400; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .empty { background: #fff; border: 1px dashed var(--border); border-radius: 8px; padding: 40px 16px; text-align: center; color: var(--muted); }
+
+  /* ---------- cards ---------- */
+  .card { background: var(--card); border: 1px solid var(--split); border-radius: 8px; padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; box-shadow: var(--card-shadow); transition: border-color .2s, box-shadow .2s; min-width: 0; }
+  .card:hover { border-color: var(--primary-border); box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+  .card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .card.is-open { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(24,144,255,.15); }
+  .ctop { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .crumb { color: var(--muted); font-size: 12px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ctitle { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; word-break: break-word; }
+  .ctitle.mono { font-size: 13px; }
+  .ccode { color: var(--muted); font-size: 12px; margin-top: -4px; }
+  .cdesc { margin: 0; color: var(--text-2); }
+  .cfoot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--split); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .flabel { color: var(--muted); font-size: 12px; margin-right: 2px; }
+  .achip, .rchip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--split); background: var(--gray-bg); border-radius: 4px; padding: 0 8px; line-height: 22px; font-size: 12px; cursor: pointer; max-width: 100%; }
+  .achip:hover, .rchip:hover { border-color: var(--primary-hover); color: var(--primary); }
+  .achip .d { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+  .achip span.t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rchip { font-family: SFMono-Regular, Consolas, monospace; font-size: 11.5px; }
+  .more { color: var(--muted); font-size: 12px; }
+  .applies { display: flex; flex-wrap: wrap; gap: 4px; }
+  mark { background: #ffe58f; color: inherit; padding: 0 1px; border-radius: 2px; }
+
+  .tag { display: inline-block; font-size: 12px; line-height: 20px; padding: 0 7px; border-radius: 4px; border: 1px solid; white-space: nowrap; }
+  .t-red { color: var(--red); background: var(--red-bg); border-color: var(--red-bd); }
+  .t-gold { color: var(--gold); background: var(--gold-bg); border-color: var(--gold-bd); }
+  .t-green { color: var(--green); background: var(--green-bg); border-color: var(--green-bd); }
+  .t-orange { color: var(--orange); background: var(--orange-bg); border-color: var(--orange-bd); }
+  .t-cyan { color: var(--cyan); background: var(--cyan-bg); border-color: var(--cyan-bd); }
+  .t-geek { color: var(--geek); background: var(--geek-bg); border-color: var(--geek-bd); }
+  .t-gray { color: var(--text-2); background: var(--gray-bg); border-color: var(--gray-bd); }
+
+  /* ---------- drawer ---------- */
+  .mask { position: fixed; inset: 0; background: rgba(0,0,0,.25); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .mask.show { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(580px, 100vw); background: #fff; z-index: 41; box-shadow: var(--shadow); transform: translateX(100%); transition: transform .25s cubic-bezier(.23,1,.32,1); display: flex; flex-direction: column; visibility: hidden; }
+  .drawer.show { transform: none; visibility: visible; }
+  .dh { display: flex; align-items: flex-start; gap: 10px; padding: 16px 24px; border-bottom: 1px solid var(--split); }
+  .dh h2 { margin: 0; font-size: 16px; font-weight: 600; word-break: break-word; }
+  .dh .sub { margin-top: 6px; display: flex; gap: 4px; flex-wrap: wrap; }
+  .dh .sp { flex: 1; }
+  .iconbtn { border: none; background: none; cursor: pointer; color: var(--muted); font-size: 18px; line-height: 1; padding: 4px 6px; border-radius: 4px; }
+  .iconbtn:hover { color: var(--text); background: #f5f5f5; }
+  .iconbtn:focus-visible { outline: 2px solid var(--primary); }
+  .db { padding: 20px 24px 32px; overflow: auto; flex: 1; }
+  .sec { margin-bottom: 22px; }
+  .sec h3 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 8px; }
+  .sec p { margin: 0; }
+  .lead { font-size: 15px; }
+  .issue { border: 1px solid var(--split); border-radius: 8px; overflow: hidden; }
+  .issue .ih { background: #fafafa; padding: 7px 12px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--split); }
+  .issue .ib { padding: 10px 12px; }
+  .issue .it { font-weight: 600; margin-bottom: 4px; }
+  dl.kv { display: grid; grid-template-columns: 140px 1fr; gap: 8px 12px; margin: 0; }
+  dl.kv dt { color: var(--muted); }
+  dl.kv dd { margin: 0; word-break: break-word; }
+  dl.kv.code dt, dl.kv.code dd { font-size: 12.5px; }
+  .alert { border-radius: 8px; padding: 9px 12px; font-size: 13px; display: flex; gap: 8px; }
+  .alert.warn { background: var(--gold-bg); border: 1px solid var(--gold-bd); }
+  .alert.info { background: var(--primary-soft); border: 1px solid var(--primary-border); }
+  .mini { border: 1px solid var(--split); border-radius: 8px; padding: 10px 12px; cursor: pointer; transition: border-color .2s; }
+  .mini:hover { border-color: var(--primary-border); }
+  .mini b { display: block; }
+  .mini small { color: var(--muted); }
+  .rlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .rlist li { border: 1px solid var(--split); border-radius: 6px; padding: 8px 12px; cursor: pointer; transition: border-color .2s; }
+  .rlist li:hover { border-color: var(--primary-border); }
+  .rlist .mono { font-size: 12.5px; font-weight: 600; }
+  .rlist p { margin: 2px 0 0; color: var(--text-2); font-size: 13px; }
+  .blist { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
+  .fnlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .fnlist li { border-left: 3px solid var(--split); padding: 2px 0 2px 10px; }
+  .fnlist code { font-size: 12.5px; color: var(--text); word-break: break-word; }
+  .fnlist p { margin: 2px 0 0; color: var(--text-2); font-size: 13px; }
+  .io { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+  .io > div { border: 1px solid var(--split); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+  .io small { display: block; color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  .algo-no { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; margin-right: 4px; }
+  .ghead .gscope { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .btn { height: 32px; padding: 4px 15px; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; cursor: pointer; white-space: nowrap; transition: all .2s; }
+  .btn:hover { color: var(--primary-hover); border-color: var(--primary-hover); }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn.primary:hover { background: var(--primary-hover); color: #fff; }
+  .dfoot { border-top: 1px solid var(--split); padding: 12px 24px; display: flex; gap: 8px; justify-content: flex-end; }
+
+  .state-box { background: #fff; border: 1px solid var(--split); border-radius: 8px; padding: 48px 24px; text-align: center; color: var(--muted); }
+  .state-box b { display: block; color: var(--text); font-size: 15px; margin-bottom: 6px; }
+  .spin { width: 22px; height: 22px; border: 3px solid var(--primary-soft); border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+
+  .grow { flex: 1; min-width: 0; }
+
+  /* ---------- on/off switch (antd) ---------- */
+  .sw { position: relative; width: 44px; height: 22px; border-radius: 11px; border: none; background: rgba(0,0,0,.25); cursor: pointer; transition: background .2s; padding: 0; flex: none; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,35,11,.2); transition: left .2s; }
+  .sw[aria-checked="true"] { background: var(--primary); }
+  .sw[aria-checked="true"]::after { left: 24px; }
+  .sw:hover:not(:disabled) { background: rgba(0,0,0,.35); }
+  .sw[aria-checked="true"]:hover:not(:disabled) { background: var(--primary-hover); }
+  .sw:disabled { opacity: .4; cursor: not-allowed; }
+  .sw:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  /* ---------- group rule page ---------- */
+  .ggrid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .gcard .ctop, .rcard .ctop { flex-wrap: nowrap; align-items: flex-start; }
+  .gcard .ctitle { flex: 1; font-size: 15px; }
+  .gcard.off, .rcard.off { background: #fbfbfb; }
+  .gcard.off .ctitle, .rcard.off .ctitle, .rcard.off .cdesc { color: var(--muted); }
+  .scope { display: flex; flex-wrap: wrap; gap: 4px; }
+  .scope .tag { white-space: normal; }
+  .scope .tag small { color: var(--muted); margin-right: 4px; }
+  .gstats { color: var(--text-2); font-size: 13px; }
+  .gstats b { color: var(--text); }
+  .meter { height: 4px; background: var(--split); border-radius: 2px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--primary); border-radius: 2px; }
+  .gcard.off .meter i { background: var(--faint); }
+  .addcard { border: 1px dashed var(--border); background: transparent; box-shadow: none; align-items: center; justify-content: center; color: var(--text-2); min-height: 132px; gap: 4px; }
+  .addcard:hover { color: var(--primary); border-color: var(--primary); background: #fff; box-shadow: none; }
+  .addcard .plus { font-size: 28px; line-height: 1; font-weight: 300; }
+  .rcard .rm { margin: -2px -6px 0 2px; }
+  .backlink { display: inline-block; color: var(--primary); text-decoration: none; font-size: 13px; margin-bottom: 8px; }
+  .backlink:hover { color: var(--primary-hover); }
+  .gh { align-items: flex-start; }
+  .gactions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .gst { color: var(--text-2); font-size: 13px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.danger { background: #ff4d4f; border-color: #ff4d4f; color: #fff; }
+  .btn.danger:hover { background: #ff7875; border-color: #ff7875; color: #fff; }
+  .btn.danger-ghost { color: #ff4d4f; border-color: #ffa39e; }
+  .btn.danger-ghost:hover { color: #fff; background: #ff4d4f; border-color: #ff4d4f; }
+
+  /* ---------- modal ---------- */
+  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 60; display: grid; place-items: center; padding: 16px; }
+  .modal { background: #fff; border-radius: 8px; box-shadow: var(--shadow); width: min(660px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+  .modal.sm { width: min(440px, 100%); }
+  .modal .mh { padding: 16px 24px; border-bottom: 1px solid var(--split); display: flex; align-items: center; gap: 8px; }
+  .modal .mh h2 { margin: 0; font-size: 16px; font-weight: 600; flex: 1; }
+  .modal .mb { padding: 16px 24px; overflow: auto; flex: 1; }
+  .modal .mf { padding: 10px 24px; border-top: 1px solid var(--split); display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+  .modal .mf .grow { color: var(--muted); font-size: 13px; }
+  .field { margin-bottom: 16px; }
+  .field > label, .field .lbl2 { display: block; font-weight: 500; margin-bottom: 6px; }
+  .input { width: 100%; height: 32px; padding: 4px 11px; border: 1px solid var(--border); border-radius: 6px; transition: border-color .2s, box-shadow .2s; }
+  .input:hover { border-color: var(--primary-hover); }
+  .input:focus { outline: none; border-color: var(--primary-hover); box-shadow: 0 0 0 2px rgba(24,144,255,.2); }
+  .radios { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 10px; }
+  .radios label, .chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; white-space: nowrap; }
+  .radios input, .chk input, .tree input { accent-color: var(--primary); }
+  .hint { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+  .ferr { color: var(--red); background: var(--red-bg); border: 1px solid var(--red-bd); border-radius: 6px; padding: 6px 10px; font-size: 13px; }
+  .tree { border: 1px solid var(--split); border-radius: 6px; max-height: 300px; overflow: auto; padding: 4px; }
+  .tnode { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 4px; }
+  .tnode:hover { background: #f5f5f5; }
+  .tnode .tog { width: 18px; height: 18px; border: none; background: none; cursor: pointer; color: var(--muted); padding: 0; flex: none; font-size: 11px; }
+  .tnode .tog:hover { color: var(--text); }
+  .tnode .tog[disabled] { visibility: hidden; }
+  .tnode label { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; cursor: pointer; }
+  .tnode .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tnode .mt { color: var(--muted); font-size: 12px; white-space: nowrap; margin-left: auto; padding-left: 8px; }
+  .tnode.l1 { padding-left: 30px; }
+  .tnode.l2 { padding-left: 54px; }
+  .tsec { font-size: 11.5px; color: var(--muted); padding: 8px 6px 2px; text-transform: uppercase; letter-spacing: .04em; }
+  .picked { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .plist { display: flex; flex-direction: column; gap: 6px; }
+  .prow { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--split); border-radius: 6px; padding: 8px 10px; cursor: pointer; transition: border-color .15s; }
+  .prow:hover { border-color: var(--primary-border); }
+  .prow.on { border-color: var(--primary); background: var(--primary-soft); }
+  .prow input { margin-top: 3px; accent-color: var(--primary); }
+  .prow .pt { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .prow .pt .mono { font-weight: 600; font-size: 12.5px; }
+  .prow p { margin: 2px 0 0; color: var(--text-2); font-size: 13px; }
+
+  /* ---------- toast ---------- */
+  .toast { position: fixed; top: 60px; left: 50%; transform: translate(-50%, -16px); opacity: 0; z-index: 70; background: #fff; box-shadow: var(--shadow); border-radius: 8px; padding: 9px 14px; display: flex; gap: 10px; align-items: center; transition: all .25s; pointer-events: none; max-width: calc(100vw - 32px); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .toast .ic { color: #52c41a; }
+  .toast.err .ic { color: #ff4d4f; }
+
+  /* ---------- tickets ---------- */
+  .navbadge { background: #ff4d4f; color: #fff; border-radius: 10px; font-size: 11px; padding: 0 6px; line-height: 18px; font-weight: 600; }
+  .tbar2 { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .tbar2 .switch { margin-bottom: 0; }
+  .pills { display: inline-flex; gap: 4px; }
+  .pills button { border: 1px solid var(--border); background: #fff; border-radius: 16px; padding: 3px 12px; cursor: pointer; font-size: 13px; }
+  .pills button:hover { color: var(--primary-hover); border-color: var(--primary-hover); }
+  .pills button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+  .tbl-wrap { background: #fff; border: 1px solid var(--split); border-radius: 8px; overflow: auto; }
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 760px; }
+  .tbl th { text-align: left; font-weight: 600; font-size: 12.5px; color: var(--text-2); background: #fafafa; padding: 10px 12px; border-bottom: 1px solid var(--split); white-space: nowrap; }
+  .tbl td { padding: 10px 12px; border-bottom: 1px solid var(--split); vertical-align: top; }
+  .tbl tbody tr { cursor: pointer; }
+  .tbl tbody tr:hover td { background: #fafafa; }
+  .tbl tbody tr:last-child td { border-bottom: none; }
+  .tbl tbody tr:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+  .tbl .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tbl .clip { max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
+  .panel { background: #fff; border: 1px solid var(--split); border-radius: 8px; padding: 16px 18px; }
+  .panel h3 { margin: 0 0 12px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .issuetext { white-space: pre-wrap; font: 12.5px/1.55 inherit; font-family: inherit; background: #fafafa; border: 1px solid var(--split); border-radius: 6px; padding: 10px 12px; margin: 0; max-height: 300px; overflow: auto; }
+  .thread { display: flex; flex-direction: column; gap: 10px; max-height: 480px; overflow: auto; padding: 2px; }
+  .msg { max-width: 88%; border-radius: 10px; padding: 8px 12px; background: #fafafa; border: 1px solid var(--split); }
+  .msg.dev { align-self: flex-end; background: var(--primary-soft); border-color: var(--primary-border); }
+  .msg.annotator { align-self: flex-start; }
+  .msg.system { align-self: center; background: none; border: none; color: var(--muted); font-size: 12px; padding: 2px 8px; text-align: center; }
+  .msg .who2 { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .msg .who2 b { color: var(--text); }
+  .msg .body { white-space: pre-wrap; word-break: break-word; }
+  .reply { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  textarea.input { height: auto; min-height: 84px; resize: vertical; padding: 8px 11px; line-height: 1.5; }
+  @media (max-width: 900px) { .tk { grid-template-columns: 1fr; } }
+  @media (max-width: 1100px) { .frow.c5 { grid-template-columns: repeat(3, 1fr); } .frow.c4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) {
+    .appbar { padding: 0 12px; gap: 12px; }
+    .wrap { padding: 14px 16px 40px; }
+    .frow.c5, .frow.c4 { grid-template-columns: 1fr; }
+    .grid { grid-template-columns: 1fr; }
+    dl.kv { grid-template-columns: 1fr; gap: 2px 0; }
+    dl.kv dd { margin-bottom: 8px; }
+  }
+  /* ---------- dashboard ---------- */
+  /* chart colors: validated pair (blue = series 1, orange = series 2), one-hue ramp for magnitude */
+  #page-dashboard { --c1: #2a78d6; --c2: #eb6834; --c-mute: #bfbfbf; --grid: #f0f0f0; --axis: #d9d9d9; }
+  .dbf { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin-bottom: 16px; }
+  .dbf .lbl { color: var(--muted); font-size: 13px; margin-right: 8px; }
+  .dbf select { height: 30px; border: 1px solid var(--border); border-radius: var(--radius); padding: 0 8px; background: #fff; max-width: 300px; font: inherit; }
+  .dbf select:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .stale { opacity: .55; transition: opacity .15s; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .kpi { background: #fff; border: 1px solid var(--split); border-radius: 8px; padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .kpi .l { color: var(--text-2); font-size: 13px; }
+  .kpi .v { font-size: 28px; font-weight: 600; line-height: 1.3; color: var(--text); }
+  .kpi .v small { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .kpi .s { color: var(--muted); font-size: 12.5px; }
+  .kpi .meter { margin: 6px 0 2px; }
+  .kpi .up { color: var(--red); } .kpi .down { color: var(--green); }
+  .dbgrid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; margin-bottom: 12px; align-items: start; }
+  .dbgrid.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  @media (max-width: 900px) { .dbgrid, .dbgrid.even { grid-template-columns: minmax(0, 1fr); } }
+  .pt { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 14px; font-weight: 600; }
+  .pt .sp { flex: 1; }
+  .ps { color: var(--muted); font-size: 12.5px; margin: 2px 0 14px; }
+  .pnote { color: var(--muted); font-size: 13px; padding: 20px 0; text-align: center; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .chart text { font: 11.5px/1 -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .chart text.val { fill: var(--text); font-weight: 600; font-size: 12px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--text-2); margin-bottom: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  /* ranked bars: one hue, value at the tip */
+  .hb { display: grid; grid-template-columns: minmax(110px, max-content) minmax(0, 1fr) max-content; align-items: center; gap: 8px 10px; }
+  .hb .n { font-size: 12.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 230px; }
+  .hb .t { height: 24px; display: flex; align-items: center; }
+  .hb .b { height: 14px; min-width: 2px; background: var(--c1); border-radius: 0 4px 4px 0; transition: filter .15s; }
+  .hb .row:hover .b, .hb .t:hover .b { filter: brightness(1.12); }
+  .hb .x { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  /* frame x rule grid */
+  .heatwrap { overflow-x: auto; padding-bottom: 4px; }
+  .heat { display: grid; gap: 2px; align-items: center; width: max-content; }
+  .heat .rl { font-size: 12px; color: var(--text-2); padding-right: 10px; white-space: nowrap; }
+  .heat .cl { font-size: 10.5px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; height: 16px; overflow: visible; white-space: nowrap; }
+  .heat .hc { width: 20px; height: 20px; border-radius: 3px; display: block; }
+  .heat .hc0 { background: #fafafa; }
+  .heat a.hc:hover, .heat a.hc:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+  .scale { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .scale i { width: 16px; height: 10px; border-radius: 2px; display: inline-block; }
+  .dbtip { position: fixed; z-index: 60; pointer-events: none; background: rgba(0,0,0,.85); color: #fff; border-radius: 6px; padding: 7px 10px; font-size: 12.5px; line-height: 1.5; max-width: 320px; box-shadow: var(--shadow); }
+  .dbtip b { display: block; font-size: 13px; }
+  .dbtip span { display: block; color: rgba(255,255,255,.8); }
+  .tbl.compact td, .tbl.compact th { padding: 8px 12px; }
+  .tbl tr.static { cursor: default; } .tbl tr.static:hover td { background: none; }
+  .tbl .sub { color: var(--muted); font-size: 12.5px; }
+  .tbl .flags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .arrow { color: var(--muted); margin: 0 4px; }
+  .dbsec { margin-bottom: 12px; }
+  .howto { color: var(--text-2); font-size: 13px; }
+  .howto dt { font-weight: 600; margin-top: 8px; } .howto dd { margin: 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="qc-app">
+  <header class="appbar">
+    <nav class="nav" aria-label="QC Auto">
+      <a href="#library" data-route="library">Rule &amp; thuật toán</a>
+      <a href="#groups" data-route="groups">Group rule</a>
+      <a href="#tickets" data-route="tickets">Ticket lỗi <span class="navbadge" id="nav-tk-badge" hidden></span></a>
+      <a href="#dashboard" data-route="dashboard">Dashboard</a>
+    </nav>
+  </header>
+
+  <!-- ======================================================== page 1: rules & algorithms -->
+  <main class="wrap" id="page-library">
+    <div class="ph">
+      <div>
+        <h1>Rule &amp; thuật toán</h1>
+        <p>Thư viện các luật QC và thuật toán dùng để kiểm. Một thuật toán có thể phục vụ nhiều luật.</p>
+      </div>
+      <span class="sp"></span>
+      <span class="upd"><span id="upd"></span><button type="button" class="link" id="reload">↻ Tải lại</button></span>
+    </div>
+
+    <div class="switch" role="tablist" aria-label="Phần">
+      <button type="button" role="tab" id="tab-rules" aria-controls="sec-rules" aria-selected="true" data-view="rules">Rule <span class="n" id="n-rules">…</span></button>
+      <button type="button" role="tab" id="tab-algos" aria-controls="sec-algos" aria-selected="false" data-view="algos">Thuật toán <span class="n" id="n-algos">…</span></button>
+    </div>
+
+    <div id="lib-state" class="state-box"><div class="spin"></div>Đang tải thư viện luật…</div>
+
+    <section id="sec-rules" role="tabpanel" aria-labelledby="tab-rules" hidden>
+      <div class="toolbar">
+        <div class="search">
+          <svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="q-rules" placeholder="Tìm rule theo tên, giải nghĩa, cách kiểm, thuật toán, nguồn…" aria-label="Tìm rule">
+          <button type="button" class="clr" data-clear="rules" aria-label="Xóa ô tìm" hidden>×</button>
+        </div>
+        <div class="frow c4" id="f-rules"></div>
+        <div class="chips" id="chips-rules"></div>
+      </div>
+      <div class="lbar"><span id="meta-rules"></span></div>
+      <div id="list-rules"></div>
+    </section>
+
+    <section id="sec-algos" role="tabpanel" aria-labelledby="tab-algos" hidden>
+      <div class="toolbar">
+        <div class="search">
+          <svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="q-algos" placeholder="Tìm thuật toán theo tên, nhóm, phương pháp, ứng dụng, hàm, rule dùng nó…" aria-label="Tìm thuật toán">
+          <button type="button" class="clr" data-clear="algos" aria-label="Xóa ô tìm" hidden>×</button>
+        </div>
+        <div class="frow c4" id="f-algos"></div>
+        <div class="chips" id="chips-algos"></div>
+      </div>
+      <div class="lbar"><span id="meta-algos"></span></div>
+      <div id="list-algos"></div>
+    </section>
+  </main>
+
+  <!-- ======================================================== page 2: rule groups -->
+  <main class="wrap" id="page-groups" hidden>
+    <div id="gv-list">
+      <div class="ph">
+        <div>
+          <h1>Group rule</h1>
+          <p>Mỗi group là một bộ rule. Khi chạy QC cho một job, các rule đang bật của mọi group đang bật có phạm vi chứa job đó sẽ được chạy.</p>
+        </div>
+        <span class="sp"></span>
+        <button type="button" class="btn primary" data-act="new-group" id="g-new" hidden>＋ Tạo group</button>
+      </div>
+      <div class="alert info" id="g-ro" style="margin-bottom:12px" hidden></div>
+      <div id="g-state" class="state-box"><div class="spin"></div>Đang tải group rule…</div>
+      <div class="grid ggrid" id="g-cards"></div>
+    </div>
+    <div id="gv-detail" hidden></div>
+  </main>
+
+  <!-- ======================================================== page 3: false-alarm tickets -->
+  <main class="wrap" id="page-tickets" hidden>
+    <div class="ph">
+      <div><h1>Ticket lỗi</h1><p>Annotator báo các lỗi AUTO-QC mà họ thấy không đúng; dev trả lời và đóng ticket khi đã xử lý.</p></div>
+      <span class="sp"></span><div class="gactions" id="tk-head-actions"></div>
+    </div>
+    <div id="tk-body"></div>
+  </main>
+
+  <!-- ======================================================== page 4: dashboard (rendered by script) -->
+  <main class="wrap" id="page-dashboard" hidden></main>
+</div>
+
+<div class="mask" id="mask"></div>
+<div class="modal-mask" id="modal" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title" aria-hidden="true"></aside>
+
+<script>
+(function () {
+  "use strict";
+
+  // ================================================================ helpers
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
+  const CHEV = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+  let LIB = null;                       // data from /qc-api/library
+  let DOMAINS = [], TYPES = [], OBJECTS = [], APPLIES = [], ALGO_GROUPS = [];
+  const PART = {};                      // part -> {obj, objName, name, order}
+  let RULES = [], ALGOS = [], RULE = {}, ALGO = {};
+  const nameOf = (list, k) => (list.find(x => x[0] === k) || [k, k ?? "—"])[1];
+  const orderOf = (list, k) => { const i = list.findIndex(x => x[0] === k); return i < 0 ? 99 : i; };
+  const partLabel = a => PART[a] ? `${PART[a].objName} › ${PART[a].name}` : (a || "—");
+
+  const RULE_STATES = [["ready", "Đang dùng được"], ["config", "Có thuật toán, chưa viết rule"], ["planned", "Chưa có thuật toán"]];
+  const ALGO_STATES = [["ready", "Đã có"], ["planned", "Chưa viết"]];
+  const USED = [["yes", "Đang có rule dùng"], ["no", "Chưa có rule nào dùng"]];
+
+  const sevTag = s => s === "error" ? '<span class="tag t-red">error</span>' : '<span class="tag t-gold">warning</span>';
+  const ruleStateTag = st => ({
+    ready: '<span class="tag t-green">✓ Đang dùng được</span>',
+    config: '<span class="tag t-cyan">Chưa cấu hình</span>',
+    planned: '<span class="tag t-orange">Chưa có thuật toán</span>',
+  })[st] || "";
+  const algoStateTag = a => a.ready ? '<span class="tag t-green">✓ Đã có</span>' : '<span class="tag t-orange">Chưa viết</span>';
+  const groupOf = k => (ALGO_GROUPS.find(g => g[0] === k) || [k, { vi: k || "—", name: "" }])[1];
+  const groupTag = k => k ? `<span class="tag t-geek" title="${esc(groupOf(k).name)}">Nhóm ${esc(k)} · ${esc(groupOf(k).vi)}</span>` : "";
+  const imageTag = a => a.needs_image ? '<span class="tag t-gold" title="Cần đọc pixel ảnh">Cần ảnh</span>' : "";
+  const NO_ALGO = '<span class="more">Kiểm dữ liệu, không dùng thuật toán</span>';
+  const dotColor = a => a && a.ready ? "#52c41a" : "#fa8c16";
+  // a rule may use several algorithm traits (rule classes in qc/rules/)
+  const ruleAlgos = r => (r.algorithms && r.algorithms.length ? r.algorithms : [r.algorithm]).map(id => ALGO[id]).filter(Boolean);
+  const algoChips = (r, q) => ruleAlgos(r).map(a => `<button type="button" class="achip" data-algo="${esc(a.id)}" title="Xem thuật toán ${esc(a.name)}"><span class="d" style="background:${dotColor(a)}"></span><span class="t">${highlight(a.name, q)}</span></button>`).join("");
+
+  // Highlight search words ignoring Vietnamese accents: "mat trai" marks "mắt trái".
+  const ACCENTS = { a: "aàáạảãâầấậẩẫăằắặẳẵ", e: "eèéẹẻẽêềếệểễ", i: "iìíịỉĩ", o: "oòóọỏõôồốộổỗơờớợởỡ",
+                    u: "uùúụủũưừứựửữ", y: "yỳýỵỷỹ", d: "dđ" };
+  const hasAccent = q => norm(q) !== String(q).toLowerCase();
+  const reEsc = c => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const wordRe = w => hasAccent(w) ? reEsc(w)
+    : norm(w).split("").map(c => ACCENTS[c] ? `[${ACCENTS[c]}]` : reEsc(c)).join("");
+  function highlight(text, q) {
+    const words = (q || "").split(/\s+/).filter(x => x.length > 1);
+    if (!words.length) return esc(text);
+    const re = new RegExp(`(${words.map(wordRe).join("|")})`, "gi");
+    return String(text ?? "").split(re).map((part, i) => i % 2 ? `<mark>${esc(part)}</mark>` : esc(part)).join("");
+  }
+
+  // ================================================================ dropdown (multi / tree)
+  let openDd = null;
+  function closeDd() { if (!openDd) return; openDd.menu.hidden = true; openDd.btn.setAttribute("aria-expanded", "false"); openDd = null; }
+  document.addEventListener("click", closeDd);
+
+  function dropdown(host, label, onChange) {
+    const id = "l" + Math.random().toString(36).slice(2, 8);
+    host.innerHTML = `<span class="lbl" id="${id}">${esc(label)}</span><div class="dd"><button type="button" class="sel" aria-haspopup="true" aria-expanded="false" aria-labelledby="${id}"></button><div class="menu" hidden></div></div>`;
+    const dd = { btn: $(".sel", host), menu: $(".menu", host) };
+    dd.btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const open = dd.menu.hidden;
+      closeDd();
+      if (open) { dd.menu.hidden = false; dd.btn.setAttribute("aria-expanded", "true"); openDd = dd; }
+    });
+    dd.menu.addEventListener("click", e => { e.stopPropagation(); if (e.target.matches("[data-clear]")) onChange({ clear: true }); });
+    dd.menu.addEventListener("change", e => {
+      const t = e.target;
+      onChange(t.dataset.obj ? { obj: t.dataset.obj, on: t.checked } : { value: t.value, on: t.checked });
+    });
+    return dd;
+  }
+
+  // ================================================================ sections (rules / algorithms)
+  // Each section: its own search, filters, chips, grouping and card grid.
+  function makeSection(cfg) {
+    const S = { cfg, F: {}, q: "", group: true, dds: {} };
+    cfg.filters.forEach(f => { S.F[f.key] = new Set(); });
+
+    // Typed without accents ("mat") -> match ignoring accents; with accents ("mắt") -> exact accents.
+    S.text = it => it._text || (it._text = norm(cfg.text(it)));
+    S.raw = it => it._raw || (it._raw = String(cfg.text(it)).toLowerCase());
+    // A filter with multi: true reads a list from the item (e.g. the data kinds of an algorithm):
+    // the item matches when one of its values is selected.
+    const vals = (f, it) => f.multi ? (f.get(it) || []) : [f.get(it)];
+    S.matches = (it, skip) => {
+      for (const f of cfg.filters) {
+        const set = S.F[f.key];
+        if (f.key === skip || !set.size) continue;
+        if (!vals(f, it).some(v => set.has(v))) return false;
+      }
+      if (skip !== "q" && S.q) {
+        const exact = hasAccent(S.q);
+        const words = (exact ? S.q.toLowerCase() : norm(S.q)).split(/\s+/).filter(Boolean);
+        const t = exact ? S.raw(it) : S.text(it);
+        if (!words.every(w => t.includes(w))) return false;
+      }
+      return true;
+    };
+    S.counts = key => {
+      const f = cfg.filters.find(x => x.key === key), m = new Map();
+      for (const it of cfg.items()) if (S.matches(it, key)) vals(f, it).forEach(v => m.set(v, (m.get(v) || 0) + 1));
+      return m;
+    };
+
+    S.buildFilters = () => {
+      const row = $(cfg.filterRow);
+      row.innerHTML = "";
+      for (const f of cfg.filters) {
+        const host = document.createElement("div");
+        host.className = "f";
+        row.appendChild(host);
+        S.dds[f.key] = dropdown(host, f.label, ch => {
+          const set = S.F[f.key];
+          if (ch.clear) set.clear();
+          else if (ch.obj) {
+            const c = S.counts(f.key);
+            OBJECTS.find(o => o[0] === ch.obj)[2].map(x => x[0]).filter(p => c.has(p) || set.has(p))
+              .forEach(p => ch.on ? set.add(p) : set.delete(p));
+          } else ch.on ? set.add(ch.value) : set.delete(ch.value);
+          update();
+        });
+      }
+    };
+
+    S.renderFilters = () => {
+      for (const f of cfg.filters) {
+        const dd = S.dds[f.key], set = S.F[f.key], c = S.counts(f.key);
+        let html = "";
+        if (f.tree) {
+          for (const [obj, objName, parts] of OBJECTS) {
+            const shown = parts.filter(([p]) => c.has(p) || set.has(p));
+            if (!shown.length) continue;
+            const nSel = shown.filter(([p]) => set.has(p)).length;
+            const tot = shown.reduce((s, [p]) => s + (c.get(p) || 0), 0);
+            html += `<label class="opt parent"><input type="checkbox" data-obj="${obj}" ${nSel === shown.length ? "checked" : ""} ${nSel && nSel < shown.length ? "data-mixed" : ""}><span>${esc(objName)}</span><span class="c">${tot}</span></label>`;
+            for (const [p, pn] of shown) html += `<label class="opt child ${set.has(p) ? "on" : ""}"><input type="checkbox" value="${esc(p)}" ${set.has(p) ? "checked" : ""}><span>${esc(pn)}</span><span class="c">${c.get(p) || 0}</span></label>`;
+          }
+        } else {
+          for (const [k, lab] of f.options()) {
+            if (!c.has(k) && !set.has(k)) continue;
+            html += `<label class="opt ${set.has(k) ? "on" : ""}"><input type="checkbox" value="${esc(k)}" ${set.has(k) ? "checked" : ""}><span>${esc(lab)}</span><span class="c">${c.get(k) || 0}</span></label>`;
+          }
+        }
+        if (set.size) html += `<div class="foot"><button type="button" class="link" data-clear>Bỏ chọn</button></div>`;
+        dd.menu.innerHTML = html || `<div class="none">Không có lựa chọn nào khớp các bộ lọc khác.</div>`;
+        dd.menu.querySelectorAll("[data-mixed]").forEach(i => { i.indeterminate = true; });
+        const labels = [...set].map(v => f.labelOf(v));
+        dd.btn.innerHTML = (!labels.length ? `<span class="ph0">Tất cả</span>`
+          : `<span class="v">${esc(labels.length === 1 ? labels[0] : (f.tree ? treeSummary(set) : labels[0] + "…"))}</span>${labels.length > 1 ? `<span class="n">${labels.length}</span>` : ""}`) + CHEV;
+      }
+      // active-filter chips
+      let chips = "";
+      for (const f of cfg.filters) for (const v of S.F[f.key])
+        chips += `<span class="chip"><small>${esc(f.label)}:</small> ${esc(f.labelOf(v))}<button type="button" data-k="${f.key}" data-v="${esc(v)}" aria-label="Bỏ lọc ${esc(f.labelOf(v))}">×</button></span>`;
+      if (chips) chips += `<button type="button" class="link" data-all>Xóa tất cả bộ lọc</button>`;
+      $(cfg.chips).innerHTML = chips;
+    };
+
+    S.render = () => {
+      const all = cfg.items();
+      let items = all.filter(it => S.matches(it));
+      items = items.slice().sort(cfg.sort);
+      const list = $(cfg.list);
+      if (!items.length) {
+        list.innerHTML = `<div class="empty">Không có ${cfg.noun} nào khớp.<br><button type="button" class="link" data-reset>Xóa tìm kiếm và bộ lọc</button></div>`;
+      } else if (S.group) {
+        const groups = new Map();
+        for (const it of items) {
+          const g = cfg.group(it);
+          if (!groups.has(g.key)) groups.set(g.key, { ...g, items: [] });
+          groups.get(g.key).items.push(it);
+        }
+        list.innerHTML = [...groups.values()].sort((a, b) => a.order - b.order).map(g =>
+          `<div class="ghead">${g.title}<small>${g.items.length} ${cfg.noun}</small></div><div class="grid">${g.items.map(it => cfg.card(it, S.q)).join("")}</div>`).join("");
+      } else {
+        list.innerHTML = `<div class="grid">${items.map(it => cfg.card(it, S.q)).join("")}</div>`;
+      }
+      $(cfg.meta).textContent = `Đang hiện ${items.length}/${all.length} ${cfg.noun}`;
+    };
+
+    S.dropStale = () => {
+      for (const f of cfg.filters) {
+        const c = S.counts(f.key);
+        for (const v of [...S.F[f.key]]) if (!c.has(v)) S.F[f.key].delete(v);
+      }
+    };
+    S.reset = () => { cfg.filters.forEach(f => S.F[f.key].clear()); S.q = ""; $(cfg.search).value = ""; };
+    S.save = p => {
+      for (const f of cfg.filters) if (S.F[f.key].size) p.set(cfg.prefix + f.key, [...S.F[f.key]].join(","));
+      if (S.q) p.set(cfg.prefix + "q", S.q);
+    };
+    S.load = p => {
+      for (const f of cfg.filters) (p.get(cfg.prefix + f.key) || "").split(",").filter(Boolean).forEach(v => S.F[f.key].add(v));
+      S.q = p.get(cfg.prefix + "q") || "";
+      $(cfg.search).value = S.q;
+    };
+
+    // events
+    const input = $(cfg.search), clr = input.parentElement.querySelector(".clr");
+    input.addEventListener("input", () => { S.q = input.value.trim(); update(); });
+    clr.addEventListener("click", () => { input.value = ""; S.q = ""; update(); input.focus(); });
+    S.syncClear = () => { clr.hidden = !input.value; };
+    $(cfg.chips).addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.all !== undefined) cfg.filters.forEach(f => S.F[f.key].clear());
+      else S.F[b.dataset.k].delete(b.dataset.v);
+      update();
+    });
+    if (cfg.groupBox) $(cfg.groupBox).addEventListener("change", e => { S.group = e.target.checked; update(); });
+    else S.group = !!cfg.grouped;
+    $(cfg.list).addEventListener("click", e => {
+      if (e.target.closest("[data-reset]")) { S.reset(); update(); return; }
+      const a = e.target.closest("[data-algo]"); if (a) { e.stopPropagation(); openAlgo(a.dataset.algo, true); return; }
+      const r = e.target.closest("[data-rule]"); if (r) { e.stopPropagation(); openRule(r.dataset.rule, true); return; }
+      const card = e.target.closest(".card"); if (card) cfg.open(card.dataset.id);
+    });
+    $(cfg.list).addEventListener("keydown", e => {
+      if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("card")) { e.preventDefault(); cfg.open(e.target.dataset.id); }
+    });
+    return S;
+  }
+
+  function treeSummary(set) {
+    const sel = [...set];
+    const objs = new Set(sel.map(p => PART[p] && PART[p].obj));
+    if (objs.size === 1) { const o = OBJECTS.find(x => objs.has(x[0])); if (o) return o[1]; }
+    return "Nhiều bộ phận";
+  }
+
+  // ---------------------------------------------------------------- rule section
+  const ruleSec = makeSection({
+    prefix: "r", noun: "rule", items: () => RULES,
+    filterRow: "#f-rules", chips: "#chips-rules", list: "#list-rules", meta: "#meta-rules", search: "#q-rules", groupBox: null,
+    filters: [
+      { key: "dom", label: "Lĩnh vực", get: r => r.domain, options: () => DOMAINS, labelOf: v => nameOf(DOMAINS, v) },
+      { key: "part", label: "Đối tượng › Bộ phận", tree: true, get: r => r.area, labelOf: v => partLabel(v) },
+      { key: "type", label: "Loại lỗi", get: r => r.type, options: () => TYPES, labelOf: v => nameOf(TYPES, v) },
+      { key: "state", label: "Tình trạng", get: r => r.algo_state, options: () => RULE_STATES, labelOf: v => nameOf(RULE_STATES, v) },
+    ],
+    text: r => [r.id, r.desc, r.check, r.source, r.needs, (r.tags || []).join(" "), ...(r.algorithms || [r.algorithm]), ...ruleAlgos(r).map(a => a.name), partLabel(r.area)].join(" "),
+    sort: (a, b) => orderOf(DOMAINS, a.domain) - orderOf(DOMAINS, b.domain) || ((PART[a.area] || {}).order ?? 99) - ((PART[b.area] || {}).order ?? 99) || a._i - b._i,
+    group: r => {
+      const p = PART[r.area] || { objName: "—", name: r.area || "—", order: 99 };
+      const dn = nameOf(DOMAINS, r.domain);
+      const title = dn === p.objName ? `${esc(dn)} › ${esc(p.name)}` : `${esc(dn)} · ${esc(p.objName)} › ${esc(p.name)}`;
+      return { key: r.domain + "|" + r.area, title, order: orderOf(DOMAINS, r.domain) * 1000 + p.order };
+    },
+    card: (r, q) => {
+      const algo = algoChips(r, q) || (r.algo_state === "ready" ? NO_ALGO : `<span class="more">chưa xác định</span>`);
+      const st = r.algo_state === "ready" ? "" : ruleStateTag(r.algo_state);
+      return `<article class="card ${openKey === "r:" + r.id ? "is-open" : ""}" data-id="${esc(r.id)}" tabindex="0" role="button" aria-label="Rule ${esc(r.id)}">
+        <div class="ctop" style="justify-content:flex-end">${sevTag(r.sev)}</div>
+        <h3 class="ctitle mono">${highlight(r.id, q)}</h3>
+        <p class="cdesc">${highlight(r.desc, q)}</p>
+        <div class="cfoot"><span class="flabel">Thuật toán</span>${algo}${st}</div>
+      </article>`;
+    },
+    open: id => openRule(id, false),
+  });
+
+  // ---------------------------------------------------------------- algorithm section
+  const algoSec = makeSection({
+    prefix: "a", noun: "thuật toán", items: () => ALGOS,
+    filterRow: "#f-algos", chips: "#chips-algos", list: "#list-algos", meta: "#meta-algos", search: "#q-algos", groupBox: null,
+    filters: [
+      { key: "st", label: "Tình trạng", get: a => a.ready ? "ready" : "planned", options: () => ALGO_STATES, labelOf: v => nameOf(ALGO_STATES, v) },
+      { key: "grp", label: "Nhóm", get: a => a.group, options: () => ALGO_GROUPS.map(([k, g]) => [k, `${k} · ${g.vi}`]), labelOf: v => `${v} · ${groupOf(v).vi}` },
+      { key: "applies", label: "Áp dụng cho", get: a => a.applies, options: () => APPLIES, labelOf: v => nameOf(APPLIES, v), multi: true },
+      { key: "used", label: "Rule đang dùng", get: a => a.rules.length ? "yes" : "no", options: () => USED, labelOf: v => nameOf(USED, v) },
+    ],
+    text: a => [a.id, a.name, a.nature, a.summary, a.how, (a.methods || []).join(" "), (a.aliases || []).join(" "),
+      (a.usage || []).join(" "), (a.limitations || []).join(" "), (a.functions || []).map(f => f.name + " " + f.desc).join(" "),
+      a.rules.join(" "), (a.applies || []).map(x => nameOf(APPLIES, x)).join(" "), a.group, groupOf(a.group).vi, groupOf(a.group).name].join(" "),
+    sort: (a, b) => (a.number ?? 99) - (b.number ?? 99) || a.name.localeCompare(b.name, "vi"),
+    grouped: true,
+    group: a => {
+      const g = groupOf(a.group);
+      return { key: a.group || "?", order: Math.max(0, ALGO_GROUPS.findIndex(x => x[0] === a.group)),
+               title: `${esc(a.group || "?")} · ${esc(g.vi)} <span class="gscope">${esc(g.name)}${g.scope ? " — " + esc(g.scope) : ""}</span>` };
+    },
+    card: (a, q) => {
+      const shown = a.rules.slice(0, 6);
+      const rules = a.rules.length
+        ? shown.map(id => `<button type="button" class="rchip" data-rule="${esc(id)}" title="${esc((RULE[id] || {}).desc || id)}">${highlight(id, q)}</button>`).join("")
+          + (a.rules.length > shown.length ? `<span class="more">+${a.rules.length - shown.length}</span>` : "")
+        : `<span class="more">Chưa có rule nào dùng</span>`;
+      return `<article class="card ${openKey === "a:" + a.id ? "is-open" : ""}" data-id="${esc(a.id)}" tabindex="0" role="button" aria-label="Thuật toán ${esc(a.name)}">
+        <div class="ctop">${algoStateTag(a)}${imageTag(a)}<span class="crumb" style="text-align:right">${a.rules.length} rule</span></div>
+        <h3 class="ctitle"><span class="algo-no">${esc(a.number ?? "")}.</span>${highlight(a.name, q)}</h3>
+        <div class="ccode mono">${highlight(a.id, q)}</div>
+        <p class="cdesc">${highlight(a.summary || "Chưa có mô tả.", q)}</p>
+        <div class="applies">${(a.applies || []).map(x => `<span class="tag t-gray">${esc(nameOf(APPLIES, x))}</span>`).join("")}</div>
+        <div class="cfoot"><span class="flabel">Rule dùng thuật toán này</span>${rules}</div>
+      </article>`;
+    },
+    open: id => openAlgo(id, false),
+  });
+  const SECTIONS = [ruleSec, algoSec];
+
+  // ================================================================ drawer (rule / algorithm details)
+  const drawer = $("#drawer"), mask = $("#mask");
+  let stack = [];          // ["r:ID" | "a:ID"], for the back button
+  let openKey = null;
+  let lastFocus = null;
+  mask.addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    if (openDd) { const b = openDd.btn; closeDd(); b.focus(); return; }
+    if (openKey) closeDrawer();
+  });
+
+  function showDrawer(key, push) {
+    if (!openKey) lastFocus = document.activeElement;
+    if (push && openKey && openKey !== key) stack.push(openKey); else if (!push) stack = [];
+    openKey = key;
+    renderDrawer();
+    drawer.classList.add("show"); mask.classList.add("show"); drawer.setAttribute("aria-hidden", "false");
+    drawer.querySelector("[data-close]").focus();
+    SECTIONS.forEach(s => s.render());
+  }
+  function openRule(id, push) { if (RULE[id]) showDrawer("r:" + id, push); }
+  function openAlgo(id, push) { if (ALGO[id]) showDrawer("a:" + id, push); }
+  function closeDrawer() {
+    openKey = null; stack = [];
+    drawer.classList.remove("show"); mask.classList.remove("show"); drawer.setAttribute("aria-hidden", "true");
+    SECTIONS.forEach(s => s.render());
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+  }
+  function back() { const k = stack.pop(); if (k) { openKey = k; renderDrawer(); SECTIONS.forEach(s => s.render()); } }
+
+  function kv(obj, code) {
+    const rows = Object.entries(obj || {});
+    if (!rows.length) return "";
+    return `<dl class="kv ${code ? "code" : ""}">${rows.map(([k, v]) => `<dt class="mono">${esc(k)}</dt><dd class="${code ? "mono" : ""}">${esc(typeof v === "string" ? v : JSON.stringify(v))}</dd>`).join("")}</dl>`;
+  }
+
+  function renderDrawer() {
+    const [kind, id] = [openKey.slice(0, 1), openKey.slice(2)];
+    const backBtn = stack.length ? `<button type="button" class="iconbtn" data-back aria-label="Quay lại" title="Quay lại">←</button>` : "";
+    let head, body, foot = "";
+    if (kind === "r") {
+      const r = RULE[id], p = PART[r.area];
+      const algoList = ruleAlgos(r);
+      head = `<h2 id="d-title" class="mono">${esc(r.id)}</h2><div class="sub">${sevTag(r.sev)}${ruleStateTag(r.algo_state)}${(r.tags || []).map(t => `<span class="tag t-gray">#${esc(t)}</span>`).join("")}</div>`;
+      const needs = r.algo_state !== "ready" ? `<div class="alert warn sec">🛠 <span><b>${r.algo_state === "config" ? "Thuật toán đã có trong thư viện, rule chưa được viết." : "Chưa có thuật toán."}</b> ${esc(r.needs || "")}</span></div>` : "";
+      const issue = r.algo_state === "ready" ? `
+        <div class="sec"><h3>Annotator sẽ thấy trong Issue</h3><div class="issue"><div class="ih">${r.sev === "error" ? "⛔" : "⚠️"} [AUTO-QC] · tại đúng frame và vị trí object</div>
+          <div class="ib"><div class="it">${esc(r.title || r.desc)}</div><div><b>Cách sửa:</b> ${esc(r.hint || "—")}</div></div></div></div>` : "";
+      const algo = algoList.length ? algoList.map(a => `<div class="mini" data-algo="${esc(a.id)}" role="button" tabindex="0" style="margin-bottom:6px"><b><span class="algo-no">${esc(a.number ?? "")}.</span>${esc(a.name)} ${algoStateTag(a)}</b><small>${esc("Nhóm " + a.group + " · " + groupOf(a.group).vi)} · <span class="mono">${esc(a.id)}</span></small><p style="margin:4px 0 0;color:var(--text-2)">${esc(a.summary)}</p></div>`).join("")
+        : r.algo_state === "ready" ? `<p style="color:var(--text-2)">Rule này chỉ đọc dữ liệu annotation (thuộc tính, cờ, schema), không dùng thuật toán nào của thư viện.</p>` : "<p>—</p>";
+      body = `${needs}
+        <div class="sec"><h3>Giải nghĩa</h3><p class="lead">${esc(r.desc)}</p></div>
+        ${issue}
+        <div class="sec"><h3>Cách kiểm</h3><p>${esc(r.check || "—")}</p></div>
+        <div class="sec"><h3>Thuật toán</h3>${algo}</div>
+        <div class="sec"><h3>Phân loại</h3><dl class="kv">
+          <dt>Lĩnh vực</dt><dd>${esc(nameOf(DOMAINS, r.domain))}</dd>
+          <dt>Đối tượng › Bộ phận</dt><dd>${esc(p ? p.objName + " › " + p.name : r.area || "—")}</dd>
+          <dt>Loại lỗi</dt><dd>${esc(nameOf(TYPES, r.type))}</dd>
+          <dt>Mức</dt><dd>${r.sev === "error" ? "error: job bị trả về annotator" : "warning: chỉ nhắc, không trả job"}</dd>
+          <dt>Khai báo trong</dt><dd><span class="mono" style="font-size:12.5px">rules/${esc(r.file)}</span>${r.file === "catalog.yaml" ? " (luật dự kiến)" : ""}</dd>
+          ${r.code ? `<dt>Code của rule</dt><dd class="mono" style="font-size:12.5px">${esc(r.code)}</dd>` : ""}
+          <dt>Nguồn</dt><dd>${esc(r.source || "—")}</dd>
+          ${r.note ? `<dt>Ghi chú</dt><dd>${esc(r.note)}</dd>` : ""}
+        </dl></div>`;
+    } else {
+      const a = ALGO[id];
+      head = `<h2 id="d-title"><span class="algo-no">${esc(a.number ?? "")}.</span>${esc(a.name)}</h2><div class="sub"><span class="tag t-gray mono">${esc(a.id)}</span>${algoStateTag(a)}${groupTag(a.group)}${imageTag(a)}</div>`;
+      const list = xs => xs && xs.length ? `<ul class="blist">${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>—</p>";
+      const fns = a.ready
+        ? (a.functions.length ? `<ul class="fnlist">${a.functions.map(f => `<li><code class="mono">${esc(f.signature)}</code><p>${esc(f.desc || "")}</p></li>`).join("")}</ul>` : "<p>—</p>")
+          + (a.code ? `<p style="margin-top:8px;color:var(--muted);font-size:12.5px">Code: <span class="mono">${esc(a.code)}</span></p>` : "")
+        : `<p style="color:var(--muted)">Chưa viết code${a.needs_image ? ": cần đọc pixel ảnh, trong khi QC hiện chỉ đọc dữ liệu annotation" : ""}.</p>`;
+      const rules = a.rules.length
+        ? `<ul class="rlist">${a.rules.map(rid => { const r = RULE[rid] || {}; return `<li data-rule="${esc(rid)}" role="button" tabindex="0"><span class="mono">${esc(rid)}</span> ${r.algo_state && r.algo_state !== "ready" ? ruleStateTag(r.algo_state) : ""}<p>${esc(r.desc || "")}</p></li>`; }).join("")}</ul>`
+        : `<p style="color:var(--muted)">Chưa có rule nào dùng thuật toán này.</p>`;
+      body = `${a.ready ? "" : `<div class="alert warn sec">🛠 <span><b>Thuật toán chưa viết.</b> ${a.needs_image ? "Cần ảnh gốc (pixel)." : ""}</span></div>`}
+        <div class="sec"><h3>Tóm tắt</h3><p class="lead">${esc(a.summary || "—")}</p></div>
+        <div class="sec"><h3>Bản chất</h3><p>${esc(a.nature || "—")}</p></div>
+        <div class="sec"><h3>Cách tính</h3><p>${esc(a.how || "—")}</p></div>
+        <div class="sec"><h3>Phương pháp tiêu biểu</h3><div class="applies">${(a.methods || []).map(x => `<span class="tag t-gray">${esc(x)}</span>`).join("") || "—"}</div>
+          ${(a.aliases || []).length ? `<p style="margin-top:6px;color:var(--muted);font-size:13px">Tên khác: ${esc(a.aliases.join(", "))}</p>` : ""}</div>
+        <div class="sec"><h3>Input → Output</h3><div class="io"><div><small>Input</small>${esc(a.input || "—")}</div><span aria-hidden="true">→</span><div><small>Output</small>${esc(a.output || "—")}</div></div></div>
+        <div class="sec"><h3>Ứng dụng trong QC</h3>${list(a.usage)}</div>
+        <div class="sec"><h3>Lưu ý</h3>${list(a.limitations)}</div>
+        <div class="sec"><h3>Áp dụng cho</h3><div class="applies">${(a.applies || []).map(x => `<span class="tag t-gray">${esc(nameOf(APPLIES, x))}</span>`).join("") || "—"}</div></div>
+        <div class="sec"><h3>Hàm trong code (${a.functions.length})</h3>${fns}</div>
+        ${(a.references || []).length ? `<div class="sec"><h3>Tham khảo</h3>${list(a.references)}</div>` : ""}
+        <div class="sec"><h3>Rule dùng thuật toán này (${a.rules.length})</h3>${rules}</div>`;
+    }
+    drawer.innerHTML = `<div class="dh">${backBtn}<div>${head}</div><span class="sp"></span><button type="button" class="iconbtn" data-close aria-label="Đóng">×</button></div>
+      <div class="db">${body}</div>${foot ? `<div class="dfoot">${foot}</div>` : ""}`;
+  }
+  drawer.addEventListener("click", e => {
+    if (e.target.closest("[data-close]")) return closeDrawer();
+    if (e.target.closest("[data-back]")) return back();
+    const a = e.target.closest("[data-algo]"); if (a) return openAlgo(a.dataset.algo, true);
+    const r = e.target.closest("[data-rule]"); if (r) return openRule(r.dataset.rule, true);
+  });
+  drawer.addEventListener("keydown", e => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-algo], [data-rule]")) { e.preventDefault(); e.target.click(); }
+    if (e.key === "Tab") {   // keep focus inside the drawer
+      const f = [...drawer.querySelectorAll("button, [tabindex='0']")];
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+
+  // ================================================================ view switch + routing
+  let view = "rules", route = "library";
+  function setView(v) {
+    view = v;
+    document.querySelectorAll(".switch [role=tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === v)));
+    $("#sec-rules").hidden = !LIB || v !== "rules";
+    $("#sec-algos").hidden = !LIB || v !== "algos";
+  }
+  document.querySelector(".switch").addEventListener("click", e => {
+    const b = e.target.closest("[role=tab]"); if (b) { setView(b.dataset.view); writeHash(); }
+  });
+  document.querySelector(".switch").addEventListener("keydown", e => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const next = view === "rules" ? "algos" : "rules";
+    setView(next); writeHash(); $(`#tab-${next}`).focus();
+  });
+
+  function parseHash() {
+    const [path, qs] = location.hash.slice(1).split("?");
+    let [r, sub] = path.split("/");
+    if (r === "ruleset") r = "groups";
+    return { route: ["library", "groups", "tickets", "dashboard"].includes(r) ? r : "library", sub: sub || null,
+             params: new URLSearchParams(qs || "") };
+  }
+  function writeHash() {
+    const p = new URLSearchParams();
+    let sub = "";
+    if (route === "library") { if (view !== "rules") p.set("v", view); SECTIONS.forEach(s => s.save(p)); }
+    if (route === "groups" && G.gid) sub = "/" + G.gid;
+    if (route === "tickets") {
+      if (T.id) sub = "/" + T.id;
+      else {
+        if (T.view && T.view !== (isDev() ? "rule" : "mine")) p.set("v", T.view);
+        if (T.status !== "open") p.set("st", T.status);
+        if (T.view === "rule" && T.rule) p.set("rule", T.rule);
+      }
+    }
+    if (route === "dashboard") {
+      sub = DB.jobId ? "/job-" + DB.jobId : DB.view !== "overview" ? "/" + DB.view : "";
+      if (DB.days !== 30) p.set("d", DB.days);
+      if (DB.project) p.set("p", DB.project);
+    }
+    const qs = p.toString(), h = "#" + route + sub + (qs ? "?" + qs : "");
+    if (location.hash !== h) history.replaceState(null, "", h);
+  }
+  function showRoute(r, sub) {
+    route = r;
+    document.querySelectorAll(".nav a").forEach(a => { if (a.dataset.route === r) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    $("#page-library").hidden = r !== "library";
+    $("#page-groups").hidden = r !== "groups";
+    if (r === "groups") { if (sub !== undefined) G.gid = sub; ensureGroups(); renderGroups(); }
+    $("#page-tickets").hidden = r !== "tickets";
+    if (r === "tickets") {
+      if (sub !== undefined) { T.id = sub ? +sub : null; T.detail = null; }
+      ticketsEnter();
+    }
+    $("#page-dashboard").hidden = r !== "dashboard";
+    if (r === "dashboard") dashEnter(sub);
+    if (r !== "library" && openKey) closeDrawer();
+  }
+  document.querySelector(".nav").addEventListener("click", e => {
+    const a = e.target.closest("a[data-route]"); if (!a) return;
+    e.preventDefault(); showRoute(a.dataset.route, null); writeHash();
+  });
+
+  // ================================================================ group rule page
+  // Data: GET /qc-api/groups ({rev, groups}); every write sends the rev it was based on and gets
+  // the whole new state back. Scope names come from GET /qc-api/cvat/tree (projects/tasks/jobs).
+  const GP = $("#page-groups");
+  const G = { data: null, me: null, tree: null, treeErr: null, gid: null, loading: null };
+  const PROJ = {}, TASK = {}, JOB = {};
+
+  async function api(method, url, body) {
+    const opt = { method, cache: "no-store", credentials: "same-origin", headers: {} };
+    if (body !== undefined && body !== null) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+    const res = await fetch(url, opt);
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (!res.ok) {
+      const err = new Error((data && typeof data.detail === "string" && data.detail) || ("HTTP " + res.status));
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+  const canEdit = () => !!(G.me && G.me.can_edit);
+  const curGroup = () => G.data && G.data.groups.find(g => g.id === G.gid);
+  const runnable = rid => !LIB || !RULE[rid] || RULE[rid].algo_state === "ready";
+
+  async function loadMe() {
+    try { G.me = await api("GET", "/qc-api/me"); } catch (e) { G.me = { logged_in: false, can_edit: false }; }
+    if (route === "groups") renderGroups();
+  }
+
+  async function loadGroups() {
+    const st = $("#g-state");
+    try {
+      G.data = await api("GET", "/qc-api/groups");
+      st.hidden = true;
+    } catch (e) {
+      st.hidden = false;
+      st.innerHTML = `<b>Không tải được group rule</b>${esc(e.message)}<br><button type="button" class="btn" data-act="reload-groups" style="margin-top:12px">Thử lại</button>`;
+      return;
+    }
+    renderGroups();
+  }
+  async function loadTree(refresh) {
+    try {
+      G.tree = await api("GET", "/qc-api/cvat/tree" + (refresh ? "?refresh=1" : ""));
+      G.treeErr = null;
+    } catch (e) { G.treeErr = e.message; return null; }
+    for (const o of [PROJ, TASK, JOB]) for (const k of Object.keys(o)) delete o[k];
+    const addTask = t => { TASK[t.id] = t; t.jobs.forEach(j => { JOB[j.id] = { ...j, task_id: t.id }; }); };
+    G.tree.projects.forEach(p => { PROJ[p.id] = p; p.tasks.forEach(addTask); });
+    G.tree.tasks_without_project.forEach(addTask);
+    return G.tree;
+  }
+  function ensureGroups() {
+    if (!G.loading) G.loading = Promise.all([loadGroups(), loadTree().then(() => renderGroups())]);
+    return G.loading;
+  }
+
+  // ---------------------------------------------------------------- rendering
+  function scopeHtml(s) {
+    if (s.all) return `<span class="tag t-geek">Mọi job</span>`;
+    const out = [];
+    s.projects.forEach(id => out.push(`<span class="tag t-gray"><small>Project</small>${esc(PROJ[id] ? PROJ[id].name : "#" + id)}</span>`));
+    s.tasks.forEach(id => out.push(`<span class="tag t-gray"><small>Task #${id}</small>${esc(TASK[id] ? TASK[id].name : "")}</span>`));
+    s.jobs.forEach(id => out.push(`<span class="tag t-gray"><small>Job</small>#${id}${JOB[id] ? ` · task #${JOB[id].task_id}` : ""}</span>`));
+    return out.join("") || `<span class="tag t-orange">Chưa chọn phạm vi: chưa chạy cho job nào</span>`;
+  }
+  function sw(on, attrs, label, disabled, why) {
+    if (disabled === undefined) disabled = !canEdit();
+    const t = disabled ? (why || "Chỉ admin CVAT được bật/tắt") : (on ? "Đang bật · bấm để tắt" : "Đang tắt · bấm để bật");
+    return `<button type="button" class="sw" role="switch" aria-checked="${on}" ${attrs} ${disabled ? "disabled" : ""} title="${esc(t)}" aria-label="${esc(label)}"></button>`;
+  }
+  const fmtTime = s => s ? new Date(s).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+  function stats(g) {
+    const n = g.rules.length, on = g.rules.filter(r => r.enabled && runnable(r.id)).length;
+    return { n, on, planned: g.rules.filter(r => !runnable(r.id)).length };
+  }
+
+  function groupCard(g) {
+    const s = stats(g), pct = s.n ? Math.round(100 * s.on / s.n) : 0;
+    return `<article class="card gcard ${g.enabled ? "" : "off"}" data-gid="${esc(g.id)}" tabindex="0" role="button" aria-label="Mở group ${esc(g.name)}">
+      <div class="ctop"><h3 class="ctitle">${esc(g.name)}</h3>${sw(g.enabled, `data-act="toggle-group" data-gid="${esc(g.id)}"`, "Bật/tắt group " + g.name)}</div>
+      <div class="scope">${scopeHtml(g.scope)}</div>
+      <div class="gstats"><b>${s.on}</b>/${s.n} rule đang chạy${s.planned ? ` · ${s.planned} chưa có thuật toán` : ""}${g.enabled ? "" : ' · <span style="color:var(--orange)">group đang tắt</span>'}</div>
+      <div class="meter"><i style="width:${pct}%"></i></div>
+      <div class="cfoot"><span class="flabel">${g.updated ? "Cập nhật " + esc(fmtTime(g.updated)) + (g.updated_by ? " · " + esc(g.updated_by) : "") : ""}</span></div>
+    </article>`;
+  }
+
+  function renderGroups() {
+    if (!G.data) return;
+    const ro = $("#g-ro");
+    ro.hidden = canEdit() || !G.me;
+    ro.textContent = G.me && G.me.logged_in
+      ? "Chế độ chỉ xem: chỉ admin CVAT được tạo, sửa và bật/tắt group rule."
+      : "Chế độ chỉ xem: hãy đăng nhập CVAT bằng tài khoản admin để sửa group rule.";
+    $("#g-new").hidden = !canEdit();
+    if (G.gid) return renderDetail();
+    $("#gv-list").hidden = false;
+    $("#gv-detail").hidden = true;
+    let html = G.data.groups.map(groupCard).join("");
+    if (canEdit()) html += `<button type="button" class="card addcard" data-act="new-group"><span class="plus">＋</span>Tạo group mới</button>`;
+    if (!G.data.groups.length && !canEdit()) html = `<div class="empty">Chưa có group rule nào.</div>`;
+    $("#g-cards").innerHTML = html;
+  }
+
+  function ruleCard(r) {
+    const lib = RULE[r.id] || { desc: LIB ? "(rule không còn trong thư viện)" : "…", sev: "warning", algo_state: "ready" };
+    const ok = runnable(r.id), on = r.enabled && ok;
+    const algo = algoChips(lib, "") || (lib.algo_state === "ready" && LIB && RULE[r.id] ? NO_ALGO : `<span class="more">—</span>`);
+    return `<article class="card rcard ${on ? "" : "off"}" data-rid="${esc(r.id)}" tabindex="0" role="button" aria-label="Rule ${esc(r.id)}">
+      <div class="ctop">${sevTag(lib.sev)}<span class="grow"></span>
+        ${sw(on, `data-act="toggle-rule" data-rid="${esc(r.id)}"`, "Bật/tắt rule " + r.id, !canEdit() || !ok, ok ? "" : "Chưa có thuật toán: rule chưa chạy được")}
+        ${canEdit() ? `<button type="button" class="iconbtn rm" data-act="remove-rule" data-rid="${esc(r.id)}" title="Xóa khỏi group" aria-label="Xóa ${esc(r.id)} khỏi group">×</button>` : ""}
+      </div>
+      <h3 class="ctitle mono">${esc(r.id)}</h3>
+      <p class="cdesc">${esc(lib.desc)}</p>
+      <div class="cfoot"><span class="flabel">Thuật toán</span>${algo}${ok ? "" : ruleStateTag(lib.algo_state)}</div>
+    </article>`;
+  }
+
+  function renderDetail() {
+    const g = curGroup(), box = $("#gv-detail");
+    if (!g) { G.gid = null; writeHash(); return renderGroups(); }      // deleted meanwhile
+    $("#gv-list").hidden = true;
+    box.hidden = false;
+    const s = stats(g);
+    const add = canEdit() ? `<button type="button" class="card addcard" data-act="add-rules" title="Thêm rule từ thư viện"><span class="plus">＋</span>Thêm rule</button>` : "";
+    box.innerHTML = `
+      <a href="#groups" class="backlink" data-act="back">← Tất cả group rule</a>
+      <div class="ph gh">
+        <div class="grow"><h1>${esc(g.name)}</h1><div class="scope" style="margin-top:8px">${scopeHtml(g.scope)}</div></div>
+        <div class="gactions">
+          <span class="gst">${g.enabled ? "Group đang bật" : "Group đang tắt"}</span>${sw(g.enabled, `data-act="toggle-group" data-gid="${esc(g.id)}"`, "Bật/tắt group " + g.name)}
+          ${canEdit() ? `<button type="button" class="btn" data-act="edit-group">Sửa tên &amp; phạm vi</button><button type="button" class="btn danger-ghost" data-act="delete-group">Xóa group</button>` : ""}
+        </div>
+      </div>
+      ${g.enabled ? "" : `<div class="alert warn" style="margin-bottom:12px">⏸ <span>Group đang tắt: các rule bên dưới không chạy cho job nào, kể cả rule đang bật.</span></div>`}
+      <div class="lbar"><span><b style="color:var(--text)">${s.on}</b>/${s.n} rule đang chạy${s.planned ? ` · ${s.planned} chưa có thuật toán` : ""}</span><span class="sp"></span>
+        ${canEdit() ? `<button type="button" class="btn primary" data-act="add-rules">＋ Thêm rule</button>` : ""}</div>
+      ${s.n || canEdit() ? `<div class="grid">${add}${g.rules.map(ruleCard).join("")}</div>` : `<div class="empty">Group chưa có rule nào.</div>`}`;
+  }
+
+  // ---------------------------------------------------------------- navigation inside the page
+  function openGroup(gid) { G.gid = gid; renderGroups(); writeHash(); scrollTo(0, 0); }
+  function backToList() { G.gid = null; renderGroups(); writeHash(); }
+
+  // ---------------------------------------------------------------- writes
+  async function write(method, url, body, okMsg, undo) {
+    if (!G.data) return null;
+    try {
+      const u = method === "DELETE" ? url + (url.includes("?") ? "&" : "?") + "rev=" + G.data.rev : url;
+      const d = await api(method, u, method === "DELETE" ? null : { ...body, rev: G.data.rev });
+      G.data = d;
+      renderGroups();
+      if (okMsg) toast(okMsg, undo);
+      return d;
+    } catch (e) {
+      toast(e.message, null, true);
+      if (e.status === 409) await loadGroups(); else renderGroups();
+      return null;
+    }
+  }
+  const gUrl = (gid, rest) => `/qc-api/groups/${encodeURIComponent(gid)}${rest || ""}`;
+  function toggleGroup(gid, el) {
+    const g = G.data.groups.find(x => x.id === gid); if (!g) return;
+    if (el) el.disabled = true;
+    return write("PATCH", gUrl(gid), { enabled: !g.enabled }, `Đã ${g.enabled ? "tắt" : "bật"} group “${g.name}”`);
+  }
+  function toggleRule(rid, el) {
+    const g = curGroup(), r = g && g.rules.find(x => x.id === rid); if (!r) return;
+    if (el) el.disabled = true;
+    return write("PATCH", gUrl(g.id, "/rules/" + encodeURIComponent(rid)), { enabled: !r.enabled }, `Đã ${r.enabled ? "tắt" : "bật"} ${rid}`);
+  }
+  function removeRule(rid) {
+    const g = curGroup(), r = g && g.rules.find(x => x.id === rid); if (!r) return;
+    const gid = g.id, prev = r.enabled;
+    return write("DELETE", gUrl(gid, "/rules/" + encodeURIComponent(rid)), null, `Đã xóa ${rid} khỏi group`,
+      { label: "Hoàn tác", run: () => write("POST", gUrl(gid, "/rules"), { ids: [rid], enabled: prev }, `Đã thêm lại ${rid}`) });
+  }
+  async function deleteGroup() {
+    const g = curGroup(); if (!g) return;
+    const ok = await confirmBox("Xóa group rule?",
+      `Xóa group <b>${esc(g.name)}</b> (${g.rules.length} rule). Các rule trong thư viện không bị xóa; chỉ group này và cài đặt bật/tắt của nó bị xóa.`, "Xóa group", true);
+    if (!ok) return;
+    const d = await write("DELETE", gUrl(g.id), null, `Đã xóa group “${g.name}”`);
+    if (d) backToList();
+  }
+
+  // ---------------------------------------------------------------- toast
+  let toastTimer = null;
+  function toast(msg, action, isErr) {
+    const t = $("#toast");
+    t.className = "toast" + (isErr ? " err" : "");
+    t.innerHTML = `<span class="ic">${isErr ? "✖" : "✔"}</span><span>${esc(msg)}</span>${action ? `<button type="button" class="link" data-toast-act>${esc(action.label)}</button>` : ""}`;
+    if (action) t.querySelector("[data-toast-act]").onclick = () => { t.classList.remove("show"); action.run(); };
+    requestAnimationFrame(() => t.classList.add("show"));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), action ? 6000 : (isErr ? 5000 : 2500));
+  }
+
+  // ---------------------------------------------------------------- modal
+  const MODAL = $("#modal");
+  let modalOnClose = null, modalPrevFocus = null;
+  function openModal(html, size, onClose) {
+    modalPrevFocus = document.activeElement;
+    MODAL.innerHTML = `<div class="modal ${size || ""}" role="dialog" aria-modal="true" aria-labelledby="m-title">${html}</div>`;
+    MODAL.hidden = false;
+    modalOnClose = onClose || null;
+    const f = MODAL.querySelector("[autofocus]") || MODAL.querySelector("input, button");
+    if (f) f.focus();
+  }
+  function closeModal() {
+    if (MODAL.hidden) return;
+    MODAL.hidden = true;
+    MODAL.innerHTML = "";
+    const cb = modalOnClose; modalOnClose = null;
+    if (cb) cb();
+    if (modalPrevFocus && document.contains(modalPrevFocus)) modalPrevFocus.focus();
+  }
+  MODAL.addEventListener("mousedown", e => { if (e.target === MODAL) closeModal(); });
+  MODAL.addEventListener("click", e => { if (e.target.closest("[data-m=x]")) closeModal(); });
+  document.addEventListener("keydown", e => {
+    if (MODAL.hidden) return;
+    if (e.key === "Escape") { e.stopImmediatePropagation(); closeModal(); return; }
+    if (e.key === "Tab") {
+      const f = [...MODAL.querySelectorAll("button:not([disabled]), input:not([disabled])")].filter(x => x.offsetParent !== null);
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    }
+  }, true);
+  function confirmBox(title, bodyHtml, okLabel, danger) {
+    return new Promise(resolve => {
+      openModal(`<div class="mh"><h2 id="m-title">${esc(title)}</h2></div><div class="mb"><p style="margin:0">${bodyHtml}</p></div>
+        <div class="mf"><button type="button" class="btn" data-m="x">Hủy</button><button type="button" class="btn ${danger ? "danger" : "primary"}" data-m="yes" autofocus>${esc(okLabel)}</button></div>`,
+        "sm", () => resolve(false));
+      MODAL.querySelector("[data-m=yes]").onclick = () => { modalOnClose = null; closeModal(); resolve(true); };
+    });
+  }
+
+  // ---------------------------------------------------------------- create / edit a group (name + scope)
+  function groupEditor(g) {
+    const isNew = !g;
+    const st = {
+      all: g ? g.scope.all : false,
+      projects: new Set(g ? g.scope.projects : []), tasks: new Set(g ? g.scope.tasks : []), jobs: new Set(g ? g.scope.jobs : []),
+      open: new Set(), q: "",
+    };
+    // open the branches that hold a selection
+    st.tasks.forEach(t => { if (TASK[t] && TASK[t].project_id) st.open.add("p" + TASK[t].project_id); });
+    st.jobs.forEach(j => { const t = JOB[j] && TASK[JOB[j].task_id]; if (t) { st.open.add("t" + t.id); if (t.project_id) st.open.add("p" + t.project_id); } });
+
+    openModal(`<div class="mh"><h2 id="m-title">${isNew ? "Tạo group rule" : "Sửa group rule"}</h2><button type="button" class="iconbtn" data-m="x" aria-label="Đóng">×</button></div>
+      <div class="mb">
+        <div class="field"><label for="ge-name">Tên group</label>
+          <input id="ge-name" class="input" maxlength="80" value="${esc(g ? g.name : "")}" placeholder="vd: DMS – Face landmark 50 điểm" autofocus></div>
+        <div class="field"><span class="lbl2">Chạy cho job nào khi annotator nộp?</span>
+          <div class="radios" role="radiogroup">
+            <label><input type="radio" name="ge-mode" value="pick" ${st.all ? "" : "checked"}> Chọn project / task / job</label>
+            <label><input type="radio" name="ge-mode" value="all" ${st.all ? "checked" : ""}> Mọi job</label>
+          </div>
+          <div id="ge-pick" ${st.all ? "hidden" : ""}>
+            <input type="search" class="input" id="ge-q" placeholder="Tìm project, task, job theo tên hoặc #id…" style="margin-bottom:6px" aria-label="Tìm project, task, job">
+            <div class="tree" id="ge-tree"><div class="tsec">Đang tải danh sách từ CVAT…</div></div>
+            <div class="picked" id="ge-picked"></div>
+            <p class="hint">Chọn một project là chọn mọi task và job của project đó, kể cả task tạo sau này.</p>
+          </div>
+        </div>
+        <div class="ferr" id="ge-err" hidden></div>
+      </div>
+      <div class="mf"><span class="grow" id="ge-sum"></span><button type="button" class="btn" data-m="x">Hủy</button><button type="button" class="btn primary" id="ge-save">${isNew ? "Tạo group" : "Lưu"}</button></div>`);
+
+    const tree = $("#ge-tree");
+    const match = text => !st.q || norm(text).includes(norm(st.q));
+    function taskRows(t, level, implied) {
+      const tm = match(`#${t.id} ${t.name}`), jobs = t.jobs.filter(j => tm || match(`#${j.id} job ${j.assignee || ""}`));
+      if (st.q && !tm && !jobs.length) return "";
+      const checked = implied || st.tasks.has(t.id), open = st.q || st.open.has("t" + t.id);
+      let h = `<div class="tnode l${level}"><button type="button" class="tog" data-tog="t${t.id}" ${t.jobs.length ? "" : "disabled"} aria-label="Mở rộng">${open ? "▾" : "▸"}</button>
+        <label><input type="checkbox" data-k="tasks" value="${t.id}" ${checked ? "checked" : ""} ${implied ? "disabled" : ""}><span class="nm">Task #${t.id} · ${esc(t.name)}</span></label><span class="mt">${t.jobs.length} job</span></div>`;
+      if (open) for (const j of (st.q ? jobs : t.jobs)) {
+        const jImplied = checked;
+        h += `<div class="tnode l${level + 1}"><span class="tog" aria-hidden="true"></span><label><input type="checkbox" data-k="jobs" value="${j.id}" ${jImplied || st.jobs.has(j.id) ? "checked" : ""} ${jImplied ? "disabled" : ""}><span class="nm">Job #${j.id}</span></label><span class="mt">${esc(j.stage)} · ${esc(j.state)}${j.assignee ? " · " + esc(j.assignee) : ""}</span></div>`;
+      }
+      return h;
+    }
+    function renderTree() {
+      if (!G.tree) {
+        tree.innerHTML = G.treeErr ? `<div class="tsec" style="text-transform:none">Không tải được danh sách từ CVAT: ${esc(G.treeErr)}</div><button type="button" class="link" data-retry>Thử lại</button>` : `<div class="tsec">Đang tải danh sách từ CVAT…</div>`;
+        return;
+      }
+      const keep = tree.scrollTop;
+      let h = "";
+      for (const p of G.tree.projects) {
+        const pm = match(`#${p.id} ${p.name}`);
+        const tasks = p.tasks.map(t => taskRows(t, 1, st.projects.has(p.id))).filter(Boolean);
+        if (st.q && !pm && !tasks.length) continue;
+        const open = st.q || st.open.has("p" + p.id);
+        h += `<div class="tnode"><button type="button" class="tog" data-tog="p${p.id}" ${p.tasks.length ? "" : "disabled"} aria-label="Mở rộng">${open ? "▾" : "▸"}</button>
+          <label><input type="checkbox" data-k="projects" value="${p.id}" ${st.projects.has(p.id) ? "checked" : ""}><span class="nm"><b>Project #${p.id}</b> · ${esc(p.name)}</span></label><span class="mt">${p.tasks.length} task</span></div>`;
+        if (open) h += (st.q && pm ? p.tasks.map(t => taskRows(t, 1, st.projects.has(p.id))) : tasks).join("");
+      }
+      const loose = G.tree.tasks_without_project.map(t => taskRows(t, 0, false)).filter(Boolean);
+      if (loose.length) h += `<div class="tsec">Task không thuộc project</div>` + loose.join("");
+      tree.innerHTML = h || `<div class="tsec" style="text-transform:none">Không có project, task hay job nào khớp “${esc(st.q)}”.</div>`;
+      tree.scrollTop = keep;
+      renderPicked();
+    }
+    function renderPicked() {
+      const chips = [];
+      st.projects.forEach(id => chips.push(["projects", id, `Project · ${PROJ[id] ? PROJ[id].name : "#" + id}`]));
+      st.tasks.forEach(id => chips.push(["tasks", id, `Task #${id}${TASK[id] ? " · " + TASK[id].name : ""}`]));
+      st.jobs.forEach(id => chips.push(["jobs", id, `Job #${id}`]));
+      $("#ge-picked").innerHTML = chips.map(([k, id, label]) => `<span class="chip">${esc(label)}<button type="button" data-unpick="${k}:${id}" aria-label="Bỏ chọn ${esc(label)}">×</button></span>`).join("");
+      $("#ge-sum").textContent = st.all ? "Chạy cho mọi job" : (chips.length ? `Đã chọn ${chips.length} mục` : "Chưa chọn phạm vi: group sẽ chưa chạy cho job nào");
+    }
+    tree.addEventListener("click", e => {
+      const tg = e.target.closest("[data-tog]");
+      if (tg) { const k = tg.dataset.tog; st.open.has(k) ? st.open.delete(k) : st.open.add(k); renderTree(); return; }
+      if (e.target.closest("[data-retry]")) loadTree(true).then(renderTree);
+    });
+    tree.addEventListener("change", e => {
+      const c = e.target; if (!c.dataset.k) return;
+      const set = st[c.dataset.k], id = +c.value;
+      c.checked ? set.add(id) : set.delete(id);
+      if (c.checked && c.dataset.k === "projects") st.open.add("p" + id);
+      renderTree();
+    });
+    $("#ge-picked").addEventListener("click", e => {
+      const b = e.target.closest("[data-unpick]"); if (!b) return;
+      const [k, id] = b.dataset.unpick.split(":"); st[k].delete(+id); renderTree();
+    });
+    $("#ge-q").addEventListener("input", e => { st.q = e.target.value.trim(); renderTree(); });
+    MODAL.querySelectorAll("input[name=ge-mode]").forEach(r => r.addEventListener("change", () => {
+      st.all = MODAL.querySelector("input[name=ge-mode]:checked").value === "all";
+      $("#ge-pick").hidden = st.all; renderPicked();
+    }));
+    $("#ge-save").addEventListener("click", async () => {
+      const name = $("#ge-name").value.trim(), err = $("#ge-err");
+      if (!name) { err.hidden = false; err.textContent = "Hãy đặt tên cho group."; $("#ge-name").focus(); return; }
+      const scope = { all: st.all, projects: [...st.projects], tasks: [...st.tasks], jobs: [...st.jobs] };
+      const btn = $("#ge-save"); btn.disabled = true;
+      try {
+        const d = isNew
+          ? await api("POST", "/qc-api/groups", { rev: G.data.rev, name, scope, rules: [] })
+          : await api("PATCH", gUrl(g.id), { rev: G.data.rev, name, scope });
+        G.data = d;
+        closeModal();
+        if (isNew) { openGroup(d.created); toast(`Đã tạo group “${name}”. Bấm ＋ để thêm rule.`); }
+        else { renderGroups(); toast(`Đã lưu group “${name}”`); }
+      } catch (e) {
+        btn.disabled = false; err.hidden = false; err.textContent = e.message;
+        if (e.status === 409) loadGroups();
+      }
+    });
+    renderPicked();
+    if (G.tree) renderTree(); else loadTree().then(renderTree);
+  }
+
+  // ---------------------------------------------------------------- add rules to the current group
+  function rulePicker() {
+    const g = curGroup(); if (!g) return;
+    if (!LIB) { toast("Thư viện rule chưa tải xong, thử lại sau giây lát", null, true); return; }
+    const have = new Set(g.rules.map(r => r.id)), st = { q: "", sel: new Set(), ready: false };
+    const cand = RULES.filter(r => !have.has(r.id));
+    openModal(`<div class="mh"><h2 id="m-title">Thêm rule vào “${esc(g.name)}”</h2><button type="button" class="iconbtn" data-m="x" aria-label="Đóng">×</button></div>
+      <div class="mb">
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+          <input type="search" class="input" id="rp-q" placeholder="Tìm theo tên, giải nghĩa, cách kiểm…" style="flex:1;min-width:220px" autofocus aria-label="Tìm rule">
+          <label class="chk"><input type="checkbox" id="rp-ready"> Chỉ rule đã chạy được</label>
+          <button type="button" class="link" id="rp-all">Chọn tất cả đang hiện</button>
+        </div>
+        <div class="plist" id="rp-list"></div>
+      </div>
+      <div class="mf"><span class="grow" id="rp-sum"></span><button type="button" class="btn" data-m="x">Hủy</button><button type="button" class="btn primary" id="rp-add" disabled>Thêm rule</button></div>`);
+    const shown = () => cand.filter(r => (!st.ready || r.algo_state === "ready") && (!st.q || (hasAccent(st.q)
+      ? [r.id, r.desc, r.check].join(" ").toLowerCase().includes(st.q.toLowerCase())
+      : norm([r.id, r.desc, r.check].join(" ")).includes(norm(st.q)))));
+    function render() {
+      const list = shown();
+      $("#rp-list").innerHTML = !cand.length ? `<div class="empty">Group đã có đủ mọi rule trong thư viện.</div>`
+        : !list.length ? `<div class="empty">Không có rule nào khớp.</div>`
+        : list.map(r => `<label class="prow ${st.sel.has(r.id) ? "on" : ""}"><input type="checkbox" value="${esc(r.id)}" ${st.sel.has(r.id) ? "checked" : ""}>
+            <div><div class="pt"><span class="mono">${highlight(r.id, st.q)}</span>${sevTag(r.sev)}${r.algo_state === "ready" ? "" : ruleStateTag(r.algo_state)}</div><p>${highlight(r.desc, st.q)}</p></div></label>`).join("");
+      const n = st.sel.size, btn = $("#rp-add");
+      btn.disabled = !n; btn.textContent = n ? `Thêm ${n} rule` : "Thêm rule";
+      $("#rp-sum").textContent = `${list.length} rule có thể thêm` + (n ? ` · đã chọn ${n}` : "");
+    }
+    $("#rp-list").addEventListener("change", e => { const c = e.target; c.checked ? st.sel.add(c.value) : st.sel.delete(c.value); render(); });
+    $("#rp-q").addEventListener("input", e => { st.q = e.target.value.trim(); render(); });
+    $("#rp-ready").addEventListener("change", e => { st.ready = e.target.checked; render(); });
+    $("#rp-all").addEventListener("click", () => { shown().forEach(r => st.sel.add(r.id)); render(); });
+    $("#rp-add").addEventListener("click", async () => {
+      const ids = [...st.sel]; $("#rp-add").disabled = true;
+      const d = await write("POST", gUrl(g.id, "/rules"), { ids }, `Đã thêm ${ids.length} rule vào group`);
+      if (d) closeModal(); else $("#rp-add").disabled = false;
+    });
+    render();
+  }
+
+  // ---------------------------------------------------------------- events of the page
+  GP.addEventListener("click", e => {
+    const actEl = e.target.closest("[data-act]");
+    if (actEl) {
+      e.preventDefault(); e.stopPropagation();
+      const act = actEl.dataset.act;
+      if (act === "toggle-group") return toggleGroup(actEl.dataset.gid, actEl);
+      if (act === "toggle-rule") return toggleRule(actEl.dataset.rid, actEl);
+      if (act === "remove-rule") return removeRule(actEl.dataset.rid);
+      if (act === "new-group") return groupEditor(null);
+      if (act === "edit-group") return groupEditor(curGroup());
+      if (act === "delete-group") return deleteGroup();
+      if (act === "add-rules") return rulePicker();
+      if (act === "back") return backToList();
+      if (act === "reload-groups") return loadGroups();
+      return;
+    }
+    const al = e.target.closest("[data-algo]");
+    if (al) { e.stopPropagation(); return openAlgo(al.dataset.algo, true); }
+    const gc = e.target.closest(".gcard"); if (gc) return openGroup(gc.dataset.gid);
+    const rc = e.target.closest(".rcard"); if (rc) return openRule(rc.dataset.rid, false);
+  });
+  GP.addEventListener("keydown", e => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const t = e.target;
+    if (t.classList.contains("gcard")) { e.preventDefault(); openGroup(t.dataset.gid); }
+    else if (t.classList.contains("rcard")) { e.preventDefault(); openRule(t.dataset.rid, false); }
+  });
+
+  let meReady = Promise.resolve();
+  // ================================================================ ticket page (false alarms reported by annotators)
+  const TP = $("#page-tickets");
+  const T = { view: null, status: "open", q: "", rule: null, id: null, list: null, byRule: null, detail: null,
+              counts: null, res: {}, err: null, params: null };
+  const isDev = () => !!(G.me && G.me.can_edit);
+  const fmtFull = s => s ? new Date(s).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  const ago = s => {
+    if (!s) return "";
+    const m = Math.round((Date.now() - new Date(s)) / 60000);
+    return m < 1 ? "vừa xong" : m < 60 ? `${m} phút trước` : m < 1440 ? `${Math.round(m / 60)} giờ trước` : fmtTime(s);
+  };
+  const frameUrl = t => `/tasks/${t.task_id}/jobs/${t.job_id}?frame=${t.frame}`;
+  function statusTag(t) {
+    if (t.status === "closed") return `<span class="tag t-green">Đã đóng</span>`;
+    const waitingDev = t.last_role === "annotator", newReply = t.last_role === "dev";
+    const me = G.me && G.me.username;
+    return `<span class="tag t-orange">Đang mở</span>` +
+      (isDev() && t.reporter !== me && waitingDev ? ` <span class="tag t-red">Chờ dev trả lời</span>` : "") +
+      (t.reporter === me && newReply ? ` <span class="tag t-geek">Có phản hồi mới</span>` : "");
+  }
+
+  async function ticketCounts() {
+    try {
+      T.counts = await api("GET", "/qc-api/tickets/counts");
+      const n = isDev() ? T.counts.dev_waiting : T.counts.mine_new, b = $("#nav-tk-badge");
+      b.hidden = !n; b.textContent = n;
+      b.title = isDev() ? `${n} ticket đang chờ dev trả lời` : `${n} ticket có phản hồi mới`;
+    } catch (e) { /* badge is optional */ }
+  }
+
+  async function ticketsEnter() {
+    await meReady;
+    if (!T.view) {
+      const p = T.params || new URLSearchParams();
+      T.view = isDev() && ["rule", "all", "mine"].includes(p.get("v")) ? p.get("v") : (isDev() ? "rule" : "mine");
+      T.status = ["open", "closed", "all"].includes(p.get("st")) ? p.get("st") : "open";
+      T.rule = p.get("rule") || null;
+    }
+    if (!isDev()) T.view = "mine";
+    if (T.id) await loadTicket(T.id); else await loadTickets();
+  }
+
+  async function loadTickets() {
+    if (!G.me || !G.me.logged_in) { T.err = "login"; return renderTickets(); }
+    try {
+      const scope = T.view === "mine" ? "mine" : "all";
+      const qs = new URLSearchParams({ scope, status: T.status === "all" ? "" : T.status, rule: T.view === "rule" ? (T.rule || "") : "" });
+      const d = await api("GET", "/qc-api/tickets?" + qs);
+      T.list = d.tickets; T.byRule = d.by_rule; T.res = d.resolutions || {}; T.err = null;
+    } catch (e) { T.err = e.message; }
+    renderTickets();
+  }
+  async function loadTicket(id) {
+    if (!G.me || !G.me.logged_in) { T.err = "login"; return renderTickets(); }
+    try { T.detail = await api("GET", "/qc-api/tickets/" + id); T.res = T.detail.resolutions || T.res; T.err = null; }
+    catch (e) { T.detail = null; T.err = e.message; }
+    renderTickets();
+  }
+
+  function renderTickets() {
+    const box = $("#tk-body");
+    $("#tk-head-actions").innerHTML = "";
+    if (T.err === "login") {
+      box.innerHTML = `<div class="state-box"><b>Hãy đăng nhập CVAT</b>Ticket lỗi gắn với tài khoản CVAT của bạn.</div>`;
+      return;
+    }
+    if (T.id) return renderTicketDetail(box);
+    // view switch (devs) + status filter + search
+    const views = isDev() ? [["rule", "Theo rule"], ["all", "Tất cả ticket"], ["mine", "Ticket của tôi"]] : [];
+    const bar = `<div class="tbar2">
+      ${views.length ? `<div class="switch" role="tablist" aria-label="Kiểu xem">${views.map(([k, l]) => `<button type="button" role="tab" aria-selected="${T.view === k}" data-tk-view="${k}">${l}</button>`).join("")}</div>` : ""}
+      <div class="pills" role="group" aria-label="Trạng thái">${[["open", "Đang mở"], ["closed", "Đã đóng"], ["all", "Tất cả"]].map(([k, l]) => `<button type="button" aria-pressed="${T.status === k}" data-tk-status="${k}">${l}</button>`).join("")}</div>
+      <div class="search" style="flex:1;min-width:220px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="tk-q" value="${esc(T.q)}" placeholder="Tìm theo rule, người báo, job, lý do…" aria-label="Tìm ticket"></div>
+    </div>`;
+    if (T.err) { box.innerHTML = bar + `<div class="state-box"><b>Không tải được ticket</b>${esc(T.err)}</div>`; return; }
+    if (!T.list) { box.innerHTML = bar + `<div class="state-box"><div class="spin"></div>Đang tải…</div>`; return; }
+    let body;
+    if (T.view === "rule" && !T.rule) body = byRuleTable();
+    else body = (T.view === "rule" && T.rule ? ruleHeader() : "") + ticketTable();
+    box.innerHTML = bar + body;
+    const q = $("#tk-q");
+    q.addEventListener("input", () => { T.q = q.value.trim(); const pos = q.selectionStart; renderTickets(); const n = $("#tk-q"); n.focus(); n.setSelectionRange(pos, pos); });
+  }
+
+  const matchQ = (...xs) => !T.q || norm(xs.join(" ")).includes(norm(T.q));
+  function byRuleTable() {
+    const rows = (T.byRule || []).filter(r => (T.status === "all" || (T.status === "open" ? r.open : r.total - r.open)) && matchQ(r.rule_id, r.rule_desc));
+    if (!rows.length) return `<div class="empty">${T.status === "open" ? "Không có rule nào đang bị báo lỗi." : "Không có ticket nào."}</div>`;
+    return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Rule</th><th class="num">Đang mở</th><th class="num">Tổng ticket</th><th class="num">Người báo</th><th class="num">Job</th><th>Kết quả xử lý</th><th>Báo gần nhất</th></tr></thead><tbody>
+      ${rows.map(r => `<tr tabindex="0" data-tk-rule="${esc(r.rule_id)}">
+        <td><div class="mono" style="font-weight:600;font-size:12.5px">${esc(r.rule_id)}</div><div style="color:var(--text-2)">${esc((RULE[r.rule_id] || {}).desc || r.rule_desc || "")}</div></td>
+        <td class="num">${r.open ? `<b style="color:var(--orange)">${r.open}</b>` : "0"}</td><td class="num">${r.total}</td><td class="num">${r.reporters}</td><td class="num">${r.jobs}</td>
+        <td>${r.fixed ? `<span class="tag t-green">${r.fixed} đã sửa rule</span> ` : ""}${r.not_a_bug ? `<span class="tag t-gray">${r.not_a_bug} rule đúng</span>` : ""}${!r.fixed && !r.not_a_bug ? '<span style="color:var(--muted)">—</span>' : ""}</td>
+        <td style="white-space:nowrap">${esc(ago(r.last_report))}</td></tr>`).join("")}
+    </tbody></table></div>`;
+  }
+  function ruleHeader() {
+    const lib = RULE[T.rule] || {};
+    return `<a href="#tickets" class="backlink" data-tk-back-rules>← Tất cả rule bị báo</a>
+      <div class="panel" style="margin-bottom:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <div class="grow"><div class="mono" style="font-weight:600">${esc(T.rule)}</div><div style="color:var(--text-2)">${esc(lib.desc || "")}</div></div>
+        ${RULE[T.rule] ? `<button type="button" class="btn" data-tk-open-rule="${esc(T.rule)}">Xem rule</button>` : ""}</div>`;
+  }
+  function ticketTable() {
+    const rows = (T.list || []).filter(t => matchQ("#" + t.id, t.rule_id, t.rule_desc, t.reporter, "job " + t.job_id, t.task_name, t.project_name, t.reason));
+    if (!rows.length) return `<div class="empty">${T.view === "mine" ? "Bạn chưa báo lỗi nào" + (T.status === "open" ? " đang mở" : "") + ". Khi thấy một lỗi AUTO-QC không đúng, bấm “⚑ Báo lỗi rule này” trong Issue của job." : "Không có ticket nào khớp."}</div>`;
+    const showRule = !(T.view === "rule" && T.rule);
+    return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th>${showRule ? "<th>Rule</th>" : ""}${T.view === "mine" ? "" : "<th>Người báo</th>"}<th>Job · frame</th><th>Lý do</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead><tbody>
+      ${rows.map(t => `<tr tabindex="0" data-tk-id="${t.id}">
+        <td class="mono">#${t.id}</td>
+        ${showRule ? `<td><span class="mono" style="font-size:12px;font-weight:600">${esc(t.rule_id)}</span></td>` : ""}
+        ${T.view === "mine" ? "" : `<td>${esc(t.reporter)}</td>`}
+        <td style="white-space:nowrap">Job #${t.job_id} · frame ${t.frame ?? "—"}<div style="color:var(--muted);font-size:12px">${esc(t.project_name || t.task_name || "")}</div></td>
+        <td><div class="clip" title="${esc(t.reason)}">${esc(t.reason)}</div><div style="color:var(--muted);font-size:12px">${t.messages} tin nhắn</div></td>
+        <td>${statusTag(t)}</td>
+        <td style="white-space:nowrap">${esc(ago(t.updated))}</td></tr>`).join("")}
+    </tbody></table></div>`;
+  }
+
+  function renderTicketDetail(box) {
+    const t = T.detail;
+    if (T.err) { box.innerHTML = `<a href="#tickets" class="backlink" data-tk-back>← Danh sách ticket</a><div class="state-box"><b>Không mở được ticket</b>${esc(T.err)}</div>`; return; }
+    if (!t) { box.innerHTML = `<div class="state-box"><div class="spin"></div>Đang tải ticket…</div>`; return; }
+    const lib = RULE[t.rule_id] || {};
+    const dev = isDev(), mine = G.me && t.reporter === G.me.username;
+    const canReply = t.status === "open" && (dev || mine);
+    $("#tk-head-actions").innerHTML = dev ? (t.status === "open"
+      ? `<button type="button" class="btn primary" data-tk-close>✔ Đóng ticket</button>`
+      : `<button type="button" class="btn" data-tk-reopen>Mở lại ticket</button>`) : "";
+    const thread = t.messages.map(m => m.role === "system"
+      ? `<div class="msg system">${esc(m.body)} · ${esc(m.author)} · ${esc(fmtFull(m.time))}</div>`
+      : `<div class="msg ${m.role}"><div class="who2"><b>${esc(m.author)}</b> · ${m.role === "dev" ? "dev" : "annotator"} · ${esc(fmtFull(m.time))}</div><div class="body">${esc(m.body)}</div></div>`).join("");
+    box.innerHTML = `<a href="#tickets" class="backlink" data-tk-back>← ${T.view === "rule" && T.rule ? "Ticket của " + esc(T.rule) : "Danh sách ticket"}</a>
+      <div class="ph" style="margin-bottom:12px"><div><h1>Ticket #${t.id} <span style="font-weight:400;color:var(--muted);font-size:15px">· ${esc(t.rule_id)}</span></h1>
+        <p>${statusTag(t)}${t.status === "closed" && t.resolution ? ` <span style="color:var(--text-2)">${esc(T.res[t.resolution] || t.resolution)}</span> · đóng bởi ${esc(t.closed_by || "")} lúc ${esc(fmtFull(t.closed_at))}` : ""}</p></div></div>
+      <div class="tk">
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <section class="panel"><h3>Thông tin</h3><dl class="kv">
+            <dt>Rule</dt><dd><span class="mono" style="font-weight:600">${esc(t.rule_id)}</span>${RULE[t.rule_id] ? ` <button type="button" class="link" data-tk-open-rule="${esc(t.rule_id)}">xem rule</button>` : ""}<div style="color:var(--text-2)">${esc(lib.desc || t.rule_desc || "")}</div></dd>
+            <dt>Người báo</dt><dd>${esc(t.reporter)}</dd>
+            <dt>Thời gian báo</dt><dd>${esc(fmtFull(t.created))}</dd>
+            <dt>Project</dt><dd>${t.project_id ? `#${t.project_id} · ${esc(t.project_name || "")}` : "—"}</dd>
+            <dt>Task</dt><dd>#${t.task_id} · ${esc(t.task_name || "")}</dd>
+            <dt>Job</dt><dd>#${t.job_id}</dd>
+            <dt>Frame</dt><dd>${t.frame ?? "—"} · <a href="${frameUrl(t)}" target="_top" class="link" style="padding:0">Mở frame này trong CVAT ↗</a></dd>
+            <dt>Issue CVAT</dt><dd>#${t.issue_id ?? "—"}</dd>
+          </dl></section>
+          <section class="panel"><h3>Lỗi AUTO-QC annotator đã thấy</h3>
+            ${t.detail ? `<p style="margin:0 0 8px"><b>Chi tiết QC:</b> ${esc(t.detail)}</p>` : ""}
+            <pre class="issuetext">${esc(t.issue_text || "")}</pre></section>
+        </div>
+        <section class="panel"><h3>Trao đổi (${t.messages.filter(m => m.role !== "system").length})</h3>
+          <div class="thread" id="tk-thread">${thread}</div>
+          ${canReply ? `<div class="reply"><textarea class="input" id="tk-reply" maxlength="2000" placeholder="${dev && !mine ? "Trả lời annotator…" : "Thêm thông tin cho dev…"}" aria-label="Nội dung trả lời"></textarea>
+            <div style="display:flex;gap:8px;align-items:center"><span class="grow" style="color:var(--muted);font-size:12px">Gửi với tư cách <b>${esc(G.me.username)}</b> (${dev && !mine ? "dev" : "annotator"})</span><button type="button" class="btn primary" data-tk-send>Gửi</button></div></div>`
+            : `<p class="hint" style="margin-top:12px">${t.status === "closed" ? "Ticket đã đóng." + (dev ? " Mở lại để tiếp tục trao đổi." : "") : ""}</p>`}
+        </section>
+      </div>`;
+    const th = $("#tk-thread"); if (th) th.scrollTop = th.scrollHeight;
+  }
+
+  function openTicket(id) { T.id = +id; T.detail = null; renderTickets(); writeHash(); scrollTo(0, 0); loadTicket(T.id); }
+  function backToTicketList() { T.id = null; T.detail = null; writeHash(); loadTickets(); }
+
+  function closeTicketDialog() {
+    const t = T.detail;
+    openModal(`<div class="mh"><h2 id="m-title">Đóng ticket #${t.id}</h2><button type="button" class="iconbtn" data-m="x" aria-label="Đóng">×</button></div>
+      <div class="mb"><div class="field"><span class="lbl2">Kết quả xử lý</span>
+        ${Object.entries(T.res).map(([k, l], i) => `<label class="chk" style="display:flex;margin-bottom:6px"><input type="radio" name="tk-res" value="${k}" ${i === 0 ? "checked" : ""}> ${esc(l)}</label>`).join("")}</div>
+        <div class="field" style="margin:0"><label for="tk-note">Lời nhắn cuối cho annotator (không bắt buộc)</label><textarea class="input" id="tk-note" maxlength="2000" placeholder="vd: Đã sửa rule, từ lần QC sau sẽ không báo nữa."></textarea></div>
+        <div class="ferr" id="tk-cerr" hidden style="margin-top:10px"></div></div>
+      <div class="mf"><button type="button" class="btn" data-m="x">Hủy</button><button type="button" class="btn primary" id="tk-close-ok">Đóng ticket</button></div>`, "sm");
+    $("#tk-close-ok").addEventListener("click", async () => {
+      const res = MODAL.querySelector("input[name=tk-res]:checked").value;
+      try {
+        T.detail = await api("POST", `/qc-api/tickets/${t.id}/close`, { resolution: res, note: $("#tk-note").value });
+        closeModal(); renderTickets(); ticketCounts(); toast(`Đã đóng ticket #${t.id}`);
+      } catch (e) { const er = $("#tk-cerr"); er.hidden = false; er.textContent = e.message; }
+    });
+  }
+
+  TP.addEventListener("click", async e => {
+    const el = e.target;
+    const v = el.closest("[data-tk-view]");
+    if (v) { T.view = v.dataset.tkView; T.rule = null; T.list = null; writeHash(); return loadTickets(); }
+    const s = el.closest("[data-tk-status]");
+    if (s) { T.status = s.dataset.tkStatus; T.list = null; writeHash(); return loadTickets(); }
+    const rr = el.closest("[data-tk-rule]");
+    if (rr) { T.rule = rr.dataset.tkRule; T.list = null; writeHash(); return loadTickets(); }
+    if (el.closest("[data-tk-back-rules]")) { e.preventDefault(); T.rule = null; writeHash(); return loadTickets(); }
+    if (el.closest("[data-tk-back]")) { e.preventDefault(); return backToTicketList(); }
+    const orl = el.closest("[data-tk-open-rule]");
+    if (orl) { e.preventDefault(); return openRule(orl.dataset.tkOpenRule, false); }
+    const row = el.closest("[data-tk-id]");
+    if (row) return openTicket(row.dataset.tkId);
+    if (el.closest("[data-tk-close]")) return closeTicketDialog();
+    if (el.closest("[data-tk-reopen]")) {
+      try { T.detail = await api("POST", `/qc-api/tickets/${T.id}/reopen`); renderTickets(); ticketCounts(); toast(`Đã mở lại ticket #${T.id}`); }
+      catch (err) { toast(err.message, null, true); }
+      return;
+    }
+    if (el.closest("[data-tk-send]")) {
+      const ta = $("#tk-reply"), body = ta.value.trim();
+      if (!body) { ta.focus(); return; }
+      el.closest("[data-tk-send]").disabled = true;
+      try { T.detail = await api("POST", `/qc-api/tickets/${T.id}/messages`, { body }); renderTickets(); ticketCounts(); }
+      catch (err) { toast(err.message, null, true); renderTickets(); }
+    }
+  });
+  TP.addEventListener("keydown", e => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr[data-tk-id], tr[data-tk-rule]")) { e.preventDefault(); e.target.click(); }
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.target.id === "tk-reply") { const b = TP.querySelector("[data-tk-send]"); if (b) b.click(); }
+  });
+
+  // ================================================================ update + load
+  function update() {
+    if (!LIB) return;
+    SECTIONS.forEach(s => { s.dropStale(); s.renderFilters(); s.render(); s.syncClear(); });
+    writeHash();
+  }
+
+  function ingest(data) {
+    LIB = data;
+    DOMAINS = Object.entries(data.taxonomy.domains);
+    TYPES = Object.entries(data.taxonomy.types);
+    OBJECTS = data.taxonomy.objects;
+    APPLIES = Object.entries(data.taxonomy.applies || {});
+    ALGO_GROUPS = Object.entries(data.taxonomy.algo_groups || {});
+    let po = 0;
+    for (const k of Object.keys(PART)) delete PART[k];
+    for (const [obj, objName, parts] of OBJECTS) for (const [p, n] of parts) PART[p] = { obj, objName, name: n, order: po++ };
+    RULES = data.rules.map((r, i) => ({ ...r, _i: i }));
+    ALGOS = data.algorithms.map(a => ({ ...a }));
+    RULE = Object.fromEntries(RULES.map(r => [r.id, r]));
+    ALGO = Object.fromEntries(ALGOS.map(a => [a.id, a]));
+    $("#n-rules").textContent = RULES.length;
+    $("#n-algos").textContent = ALGOS.length;
+    const t = new Date(data.generated);
+    $("#upd").textContent = "Cập nhật " + t.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + " · đọc trực tiếp từ file luật";
+  }
+
+  async function load(first) {
+    const box = $("#lib-state");
+    if (first) { box.hidden = false; box.innerHTML = `<div class="spin"></div>Đang tải thư viện luật…`; }
+    try {
+      const res = await fetch("/qc-api/library", { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      ingest(await res.json());
+      box.hidden = true;
+      if (first) {
+        SECTIONS.forEach(s => s.buildFilters());
+        const { params } = parseHash();
+        SECTIONS.forEach(s => s.load(params));
+        setView(params.get("v") === "algos" ? "algos" : "rules");
+      } else setView(view);
+      update();
+      if (openKey) { const k = openKey; if ((k[0] === "r" ? RULE : ALGO)[k.slice(2)]) renderDrawer(); else closeDrawer(); }
+      if (route === "groups") renderGroups();   // rule names / algorithms of the group cards
+    } catch (err) {
+      box.hidden = false;
+      box.innerHTML = `<b>Không tải được thư viện luật</b>Service QC chưa trả lời (${esc(err.message)}).<br><button type="button" class="btn" id="retry" style="margin-top:12px">Thử lại</button>`;
+      $("#retry").onclick = () => load(true);
+      $("#sec-rules").hidden = $("#sec-algos").hidden = true;
+    }
+  }
+  $("#reload").addEventListener("click", () => load(false));
+
+  // ================================================================ dashboard page
+  // Data: GET /qc-api/dashboard?days=&project= (qc/stats.py) and /qc-api/dashboard/jobs/<id>.
+  // Views: overview | jobs | rules, plus the history of one job (#dashboard/job-<id>).
+  const DP = $("#page-dashboard");
+  const DB = { view: "overview", days: 30, project: "", data: null, err: null, busy: false,
+               jobId: null, job: null, jobErr: null, params: null, table: false };
+  const PERIODS = [[7, "7 ngày"], [30, "30 ngày"], [90, "90 ngày"], [0, "Tất cả"]];
+  const SEQ = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#104281"];   // one hue, light -> dark
+  const num = (v, d = 1) => v == null ? "—" : Number(v).toLocaleString("vi-VN", { maximumFractionDigits: d });
+  const pct = v => Math.round(v * 100) + "%";
+  const dayLabel = s => { const p = s.split("-"); return `${p[2]}/${p[1]}`; };
+  const cvatJob = (taskId, jobId, frame) => `/tasks/${taskId}/jobs/${jobId}` + (frame != null ? `?frame=${frame}` : "");
+  const tip = lines => esc(lines.filter(x => x !== null && x !== "").join("|"));
+  const periodText = () => DB.days ? `${DB.days} ngày gần đây` : "toàn bộ thời gian";
+
+  function niceScale(maxV, n = 4) {
+    const raw = Math.max(maxV, 1e-9) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p, top = Math.ceil(maxV / step - 1e-9) * step || step;
+    const ticks = [];
+    for (let v = 0; v <= top + step / 1e6; v += step) ticks.push(+v.toFixed(6));
+    return { top, ticks };
+  }
+
+  async function dashEnter(sub) {
+    if (DB.params) {
+      const p = DB.params; DB.params = null;
+      if (p.has("d") && PERIODS.some(x => x[0] === +p.get("d"))) DB.days = +p.get("d");
+      DB.project = p.get("p") || "";
+    }
+    if (sub !== undefined) {
+      const m = /^job-(\d+)$/.exec(sub || "");
+      DB.jobId = m ? +m[1] : null;
+      if (!m && ["jobs", "rules", "overview"].includes(sub)) DB.view = sub;
+    }
+    await meReady;
+    if (!G.me || !G.me.logged_in) { DP.innerHTML = `<div class="state-box"><b>Hãy đăng nhập CVAT</b>Dashboard chỉ hiện cho người đã đăng nhập CVAT.</div>`; return; }
+    if (DB.jobId) { if (!DB.job || DB.job.job_id !== DB.jobId) return loadJob(); return renderDash(); }
+    if (!DB.data) return loadDash();
+    renderDash();
+  }
+
+  async function loadDash() {
+    DB.busy = true; renderDash();
+    try {
+      const q = new URLSearchParams();
+      if (DB.days) q.set("days", DB.days);
+      if (DB.project) q.set("project", DB.project);
+      DB.data = await api("GET", "/qc-api/dashboard?" + q);
+      DB.err = null;
+    } catch (e) { DB.err = e; }
+    DB.busy = false; renderDash();
+  }
+
+  async function loadJob() {
+    DB.busy = true; DB.jobErr = null; renderDash();
+    try { DB.job = await api("GET", "/qc-api/dashboard/jobs/" + DB.jobId); }
+    catch (e) { DB.job = null; DB.jobErr = e; }
+    DB.busy = false; renderDash();
+  }
+
+  // ---------------------------------------------------------------- frame
+  function renderDash() {
+    if (route !== "dashboard") return;
+    if (DB.jobId) return renderJob();
+    const d = DB.data;
+    const head = `<div class="ph"><div><h1>Dashboard</h1><p>Kết quả các lần chạy QC Auto: chất lượng job, lịch sử sửa lỗi và tình trạng từng rule.</p></div>
+        <span class="sp"></span><span class="upd">${d ? "Cập nhật " + new Date(d.generated).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : ""}
+        <button type="button" class="link" data-db="reload">↻ Tải lại</button></span></div>`;
+    if (!d) {
+      DP.innerHTML = head + (DB.err
+        ? `<div class="state-box"><b>Không tải được dashboard</b>${esc(DB.err.message)}<br><button type="button" class="btn" data-db="reload" style="margin-top:12px">Thử lại</button></div>`
+        : `<div class="state-box"><div class="spin"></div>Đang tải số liệu…</div>`);
+      return;
+    }
+    const flagged = d.rules.filter(r => r.flags.some(f => ["crash", "noisy", "disputed"].includes(f))).length;
+    const filters = `<div class="dbf">
+        <div><span class="lbl">Khoảng thời gian</span><span class="pills" role="group" aria-label="Khoảng thời gian">
+          ${PERIODS.map(([v, n]) => `<button type="button" data-db="days" data-v="${v}" aria-pressed="${DB.days === v}">${n}</button>`).join("")}</span></div>
+        <label><span class="lbl">Project</span><select id="db-project" aria-label="Project">
+          <option value="">Tất cả project</option>${d.projects.map(p => `<option value="${esc(p)}"${p === DB.project ? " selected" : ""}>${esc(p)}</option>`).join("")}</select></label>
+      </div>`;
+    const tabs = `<div class="switch" role="tablist" aria-label="Phần của dashboard">
+        ${[["overview", "Tổng quan", null], ["jobs", "Theo job", d.jobs.length], ["rules", "Sức khỏe rule", flagged || null]].map(([v, n, c]) =>
+          `<button type="button" role="tab" data-db="view" data-v="${v}" aria-selected="${DB.view === v}">${n}${c != null ? ` <span class="n">${c}</span>` : ""}</button>`).join("")}</div>`;
+    const empty = !d.kpis.runs
+      ? `<div class="state-box"><b>Chưa có lần QC nào trong ${esc(periodText())}</b>Chạy QC bằng nút “Chạy QC” trên CVAT, hoặc chọn khoảng thời gian dài hơn.</div>` : "";
+    const body = empty || (DB.view === "jobs" ? viewJobs(d) : DB.view === "rules" ? viewRules(d) : viewOverview(d));
+    DP.innerHTML = head + filters + tabs + `<div class="${DB.busy ? "stale" : ""}" id="db-body">${body}</div>`;
+    if (!empty && DB.view === "overview") drawTrend(d.trend);
+  }
+
+  // ---------------------------------------------------------------- overview
+  function viewOverview(d) {
+    const k = d.kpis, fp = k.first_pass, cov = d.coverage;
+    const fpShare = fp.total ? fp.clean / fp.total : 0;
+    const dn = k.density;
+    let dnNote = "";
+    if (dn.now != null && dn.first != null && dn.now !== dn.first) {
+      dnNote = dn.now < dn.first ? `<span class="down">▼ giảm</span> từ ${num(dn.first)} ở lần QC đầu` : `<span class="up">▲ tăng</span> từ ${num(dn.first)} ở lần QC đầu`;
+    } else if (dn.first != null) dnNote = `Lần QC đầu: ${num(dn.first)}`;
+    const kpis = `<div class="kpis">
+        <div class="kpi"><span class="l">Job đã QC</span><span class="v">${num(k.jobs, 0)}</span><span class="s">${num(k.runs, 0)} lần chạy QC trong ${esc(periodText())}</span></div>
+        <div class="kpi"><span class="l">Sạch ngay lần QC đầu</span><span class="v">${fp.total ? pct(fpShare) : "—"}<small>${fp.clean}/${fp.total} job</small></span>
+          <div class="meter" role="img" aria-label="${fp.clean} trên ${fp.total} job"><i style="width:${fpShare * 100}%"></i></div><span class="s">Không có error nào ở lần QC đầu tiên</span></div>
+        <div class="kpi"><span class="l">Số lần QC đến khi sạch</span><span class="v">${num(k.to_clean.avg)}<small>lần / job</small></span>
+          <span class="s">${k.to_clean.clean} job đã sạch · ${k.to_clean.open} job còn error</span></div>
+        <div class="kpi"><span class="l">Mật độ lỗi hiện tại</span><span class="v">${num(dn.now)}<small>error / 100 frame</small></span><span class="s">${dnNote}</span></div>
+        <div class="kpi"><span class="l">Job chưa từng QC</span><span class="v">${cov ? num(cov.never, 0) : "—"}${cov ? `<small>/ ${cov.total} job</small>` : ""}</span>
+          <span class="s">${cov ? "Job ở stage annotation trên CVAT" : "Không đọc được danh sách job từ CVAT"}</span></div>
+      </div>`;
+    const trend = `<div class="panel"><p class="pt">Mật độ lỗi theo ngày<span class="sp"></span>
+          <button type="button" class="link" data-db="table">${DB.table ? "Xem biểu đồ" : "Xem dạng bảng"}</button></p>
+        <p class="ps">Số error trên 100 frame, tính trên các lần chạy QC trong ngày. Càng thấp càng tốt.</p>
+        ${DB.table ? trendTable(d.trend) : `<div class="chart" id="db-trend"></div>`}</div>`;
+    const top = d.rules.filter(r => r.findings).sort((a, b) => b.findings - a.findings).slice(0, 8);
+    const maxF = Math.max(1, ...top.map(r => r.findings));
+    const bars = `<div class="panel"><p class="pt">Rule bị vi phạm nhiều nhất</p>
+        <p class="ps">Số lỗi khác nhau. Một lỗi chưa sửa, bị báo lại ở lần QC sau, chỉ tính một lần.</p>
+        ${top.length ? `<div class="hb">${top.map(r => `
+            <span class="n mono" title="${esc(r.desc)}">${esc(r.id)}</span>
+            <span class="t" data-tip="${tip([r.findings + " lỗi", r.id, r.desc, `Ở ${r.jobs} job`])}"><span class="b" style="width:${r.findings / maxF * 100}%"></span></span>
+            <span class="x">${r.findings}</span>`).join("")}</div>` : `<p class="pnote">Không có lỗi nào trong ${esc(periodText())}.</p>`}</div>`;
+    const open = d.jobs.filter(j => !j.clean).slice(0, 8);
+    const openTbl = `<div class="panel"><p class="pt">Job còn error<span class="sp"></span>${d.jobs.some(j => !j.clean) ? `<button type="button" class="link" data-db="view" data-v="jobs">Xem tất cả job →</button>` : ""}</p>
+        <p class="ps">Theo lần QC gần nhất của mỗi job.</p>
+        ${open.length ? `<div class="tbl-wrap" style="border:0"><table class="tbl compact" style="min-width:0"><thead><tr><th>Job</th><th>Task</th><th class="num">Error</th><th class="num">Số lần QC</th></tr></thead><tbody>
+          ${open.map(j => `<tr tabindex="0" data-db="job" data-v="${j.job_id}"><td><b>#${j.job_id}</b></td><td>${esc(j.task || "—")}<div class="sub">${esc(j.project || "")}</div></td>
+            <td class="num">${j.errors}</td><td class="num">${j.runs}</td></tr>`).join("")}</tbody></table></div>`
+          : `<p class="pnote">✔ Mọi job đã QC đều không còn error.</p>`}</div>`;
+    const never = cov ? `<div class="panel"><p class="pt">Job chưa từng QC</p>
+        <p class="ps">QC do người bấm chạy nên dễ sót job. Mở job trong CVAT rồi bấm “Chạy QC”.</p>
+        ${cov.jobs.length ? `<div class="tbl-wrap" style="border:0"><table class="tbl compact" style="min-width:0"><thead><tr><th>Job</th><th>Task</th><th>State</th></tr></thead><tbody>
+          ${cov.jobs.slice(0, 8).map(j => `<tr class="static"><td><a class="link" style="padding:0;font-weight:600" href="${cvatJob(j.task_id, j.id)}" target="_top">#${j.id} ↗</a></td>
+            <td>${esc(j.task || "—")}<div class="sub">${esc(j.project || "")}</div></td><td><span class="tag t-gray">${esc(j.state)}</span></td></tr>`).join("")}</tbody></table></div>
+          ${cov.never > 8 ? `<p class="ps" style="margin:10px 0 0">… và ${cov.never - 8} job khác.</p>` : ""}`
+          : `<p class="pnote">✔ Mọi job ở stage annotation đều đã được QC ít nhất một lần.</p>`}</div>` : "";
+    return kpis + `<div class="dbgrid">${trend}${bars}</div><div class="dbgrid even">${openTbl}${never}</div>`;
+  }
+
+  function trendTable(trend) {
+    return `<div class="tbl-wrap"><table class="tbl compact" style="min-width:0"><thead><tr><th>Ngày</th><th class="num">Error / 100 frame</th><th class="num">Error</th><th class="num">Lần chạy</th><th class="num">Job</th></tr></thead><tbody>
+      ${trend.map(t => `<tr class="static"><td>${dayLabel(t.day)}</td><td class="num">${num(t.density)}</td><td class="num">${t.errors}</td><td class="num">${t.runs}</td><td class="num">${t.jobs}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+
+  // Line over real dates (days without a QC run leave a gap in x, not a made-up point).
+  function drawTrend(trend) {
+    const host = $("#db-trend"); if (!host) return;
+    const pts = trend.filter(t => t.density != null);
+    if (!pts.length) { host.innerHTML = `<p class="pnote">Chưa có số liệu.</p>`; return; }
+    if (pts.length === 1) { host.innerHTML = `<p class="pnote">Mới có số liệu của một ngày (${dayLabel(pts[0].day)}): ${num(pts[0].density)} error / 100 frame. Biểu đồ hiện khi có từ hai ngày.</p>`; return; }
+    const W = Math.max(320, host.clientWidth), H = 230, m = { l: 36, r: 44, t: 14, b: 26 };
+    const t0 = Date.parse(pts[0].day), span = Math.max(1, Date.parse(pts[pts.length - 1].day) - t0);
+    const sc = niceScale(Math.max(...pts.map(p => p.density)));
+    const x = p => m.l + (Date.parse(p.day) - t0) / span * (W - m.l - m.r);
+    const y = v => m.t + (H - m.t - m.b) * (1 - v / sc.top);
+    const line = pts.map((p, i) => `${i ? "L" : "M"}${x(p).toFixed(1)},${y(p.density).toFixed(1)}`).join("");
+    const lastP = pts[pts.length - 1];
+    const every = Math.ceil(pts.length / 7);
+    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Mật độ lỗi theo ngày, từ ${num(pts[0].density)} xuống ${num(lastP.density)} error trên 100 frame">
+        ${sc.ticks.map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${t ? "var(--grid)" : "var(--axis)"}"/><text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end">${num(t)}</text>`).join("")}
+        ${pts.map((p, i) => i % every === 0 || i === pts.length - 1 ? `<text x="${x(p)}" y="${H - 6}" text-anchor="middle">${dayLabel(p.day)}</text>` : "").join("")}
+        <path d="${line}L${x(lastP).toFixed(1)},${y(0)}L${x(pts[0]).toFixed(1)},${y(0)}Z" fill="var(--c1)" opacity=".1"/>
+        <path d="${line}" fill="none" stroke="var(--c1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        <line id="db-cross" y1="${m.t}" y2="${H - m.b}" stroke="var(--c-mute)" visibility="hidden"/>
+        <circle id="db-dot" r="4.5" fill="var(--c1)" stroke="#fff" stroke-width="2" visibility="hidden"/>
+        <circle cx="${x(lastP)}" cy="${y(lastP.density)}" r="4" fill="var(--c1)" stroke="#fff" stroke-width="2"/>
+        <text class="val" x="${x(lastP) + 8}" y="${y(lastP.density) + 4}">${num(lastP.density)}</text>
+        <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" id="db-hit"/></svg>`;
+    const hit = $("#db-hit", host), cross = $("#db-cross", host), dot = $("#db-dot", host);
+    hit.addEventListener("pointermove", e => {
+      const box = host.getBoundingClientRect(), px = (e.clientX - box.left) * (W / box.width);
+      const p = pts.reduce((a, b) => Math.abs(x(b) - px) < Math.abs(x(a) - px) ? b : a);
+      cross.setAttribute("x1", x(p)); cross.setAttribute("x2", x(p)); cross.setAttribute("visibility", "visible");
+      dot.setAttribute("cx", x(p)); dot.setAttribute("cy", y(p.density)); dot.setAttribute("visibility", "visible");
+      showTip([`${num(p.density)} error / 100 frame`, `Ngày ${dayLabel(p.day)}`, `${p.errors} error · ${p.runs} lần chạy · ${p.jobs} job`], e);
+    });
+    hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); hideTip(); });
+  }
+
+  // ---------------------------------------------------------------- jobs
+  function spark(series) {
+    if (series.length < 2) return "";
+    const W = 84, H = 22, max = Math.max(1, ...series);
+    const xy = (v, i) => [2 + i * (W - 6) / (series.length - 1), 3 + (H - 6) * (1 - v / max)];
+    const last = xy(series[series.length - 1], series.length - 1);
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Error qua các lần QC: ${series.join(", ")}">
+      <polyline fill="none" stroke="var(--c-mute)" stroke-width="1.5" stroke-linejoin="round" points="${series.map((v, i) => xy(v, i).map(n => n.toFixed(1)).join(",")).join(" ")}"/>
+      <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.5" fill="var(--c1)"/></svg>`;
+  }
+  const jobState = j => j.clean ? `<span class="tag t-green">✓ Sạch${j.clean_at > 1 ? ` sau ${j.clean_at} lần` : " ngay lần đầu"}</span>` : `<span class="tag t-red">Còn ${j.errors} error</span>`;
+
+  function viewJobs(d) {
+    const open = d.jobs.filter(j => !j.clean).length;
+    return `<div class="lbar"><span>${d.jobs.length} job đã QC trong ${esc(periodText())} · ${open} job còn error</span><span class="sp"></span>
+        <button type="button" class="link" data-db="csv-jobs">⭳ Xuất CSV</button></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Job</th><th>Task / Project</th><th class="num">Số lần QC</th><th class="num">Error: lần đầu → hiện tại</th>
+        <th>Qua các lần</th><th class="num">Error / 100 frame</th><th>Tình trạng</th><th>Lần QC gần nhất</th><th>Người chạy</th></tr></thead><tbody>
+      ${d.jobs.map(j => `<tr tabindex="0" data-db="job" data-v="${j.job_id}">
+        <td><b>#${j.job_id}</b></td><td>${esc(j.task || "—")}<div class="sub">${esc(j.project || "")}</div></td>
+        <td class="num">${j.runs}</td><td class="num">${j.first_errors}<span class="arrow">→</span><b>${j.errors}</b>${j.warnings ? `<div class="sub">${j.warnings} warning</div>` : ""}</td>
+        <td>${spark(j.series)}</td><td class="num">${num(j.density)}</td><td>${jobState(j)}</td>
+        <td>${esc(fmtFull(j.last))}</td><td>${esc(j.by || "—")}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+
+  // ---------------------------------------------------------------- one job
+  function renderJob() {
+    const j = DB.job;
+    const back = `<a href="#dashboard/jobs" class="backlink" data-db="back">← Tất cả job</a>`;
+    if (!j) {
+      DP.innerHTML = back + (DB.jobErr
+        ? `<div class="state-box"><b>Không có số liệu cho job #${DB.jobId}</b>${esc(DB.jobErr.message)}</div>`
+        : `<div class="state-box"><div class="spin"></div>Đang tải lịch sử job #${DB.jobId}…</div>`);
+      return;
+    }
+    const first = j.rounds[0], last = j.rounds[j.rounds.length - 1];
+    const head = `${back}<div class="ph"><div><h1>Job #${j.job_id}</h1><p>${esc(j.task || "")}${j.project ? " · " + esc(j.project) : ""}</p></div><span class="sp"></span>
+        <a class="btn" href="${cvatJob(j.task_id, j.job_id)}" target="_top" style="text-decoration:none;display:inline-flex;align-items:center;color:var(--text)">Mở job trong CVAT ↗</a></div>`;
+    const kpis = `<div class="kpis">
+        <div class="kpi"><span class="l">Số lần QC</span><span class="v">${j.rounds.length}</span><span class="s">Gần nhất: ${esc(fmtFull(last.time))}${last.by ? " · " + esc(last.by) : ""}</span></div>
+        <div class="kpi"><span class="l">Error: lần đầu → hiện tại</span><span class="v">${first.errors}<span class="arrow">→</span>${last.errors}</span>
+          <span class="s">${last.errors ? "Job còn error: chưa sạch" : "✔ Lần QC gần nhất không có error"}${last.warnings ? ` · ${last.warnings} warning` : ""}</span></div>
+        <div class="kpi"><span class="l">Lỗi còn lại từ lần trước</span><span class="v">${j.still}</span><span class="s">Đã bị báo ở lần QC trước mà vẫn còn</span></div>
+        <div class="kpi"><span class="l">Kích thước job</span><span class="v">${num(j.frames, 0)}<small>frame</small></span><span class="s">${num(j.objects, 0)} object ở lần QC gần nhất</span></div>
+      </div>`;
+    const rounds = `<div class="panel dbsec"><p class="pt">Lỗi qua từng lần QC</p>
+        <p class="ps">Mỗi cột là một lần QC. Cột thấp dần và phần “lặp lại” biến mất nghĩa là lỗi đang được sửa.</p>
+        <div class="legend"><span><i style="background:var(--c2)"></i>Lặp lại: đã báo ở lần trước, vẫn còn</span><span><i style="background:var(--c1)"></i>Mới ở lần này</span></div>
+        <div class="chart">${roundsChart(j.rounds)}</div></div>`;
+    const heat = `<div class="panel dbsec"><p class="pt">Lần QC gần nhất: lỗi nằm ở frame nào</p>
+        <p class="ps">Mỗi ô là một ${j.heat && j.heat.cols.some(c => c.from !== c.to) ? "nhóm frame" : "frame"} có lỗi; màu đậm là nhiều lỗi. Bấm vào ô để mở frame đó trong CVAT.</p>
+        ${j.heat ? heatmap(j) : `<p class="pnote">✔ Lần QC gần nhất không tìm thấy lỗi nào.</p>`}</div>`;
+    const latest = j.latest.length ? `<div class="panel dbsec" style="padding-bottom:6px"><p class="pt">Các lỗi của lần QC gần nhất<span class="sp"></span><span class="sub" style="font-weight:400;color:var(--muted);font-size:12.5px">${j.latest.length} lỗi</span></p><p class="ps"></p>
+        <div class="tbl-wrap" style="border:0;max-height:420px"><table class="tbl compact"><thead><tr><th>Frame</th><th>Rule</th><th>Mức</th><th>Chi tiết</th><th>Object</th><th>Đã tồn tại</th></tr></thead><tbody>
+        ${j.latest.map(v => `<tr class="static"><td>${v.frame != null ? `<a class="link" style="padding:0" href="${cvatJob(j.task_id, j.job_id, v.frame)}" target="_top">${v.frame} ↗</a>` : "—"}</td>
+          <td class="mono" style="font-size:12.5px">${esc(v.rule_id)}</td><td>${sevTag(v.severity)}</td><td>${esc(v.message || "")}${v.points ? `<div class="sub">điểm ${esc(v.points)}</div>` : ""}</td>
+          <td>${esc(v.label || "—")}</td><td>${v.runs > 1 ? `<span class="tag t-orange">${v.runs} lần QC liên tiếp</span>` : `<span class="sub">mới</span>`}</td></tr>`).join("")}</tbody></table></div></div>` : "";
+    const hist = `<div class="panel dbsec" style="padding-bottom:6px"><p class="pt">Lịch sử các lần QC</p><p class="ps"></p>
+        <div class="tbl-wrap" style="border:0;max-height:360px"><table class="tbl compact"><thead><tr><th>Lần</th><th>Thời gian</th><th>Người chạy</th><th class="num">Error</th><th class="num">Warning</th>
+          <th class="num">Mới</th><th class="num">Lặp lại</th><th class="num">Đã sửa</th><th>Kết quả</th></tr></thead><tbody>
+        ${j.rounds.slice().reverse().map(r => `<tr class="static"><td>${r.n}</td><td>${esc(fmtFull(r.time))}</td><td>${esc(r.by || "—")}</td><td class="num">${r.errors}</td><td class="num">${r.warnings}</td>
+          <td class="num">${r.new}</td><td class="num">${r.repeated}</td><td class="num">${r.fixed}</td>
+          <td>${r.action === "rejected" ? `<span class="tag t-red">Trả job</span>` : r.action === "validation" ? `<span class="tag t-green">Chuyển reviewer</span>` : r.errors ? `<span class="tag t-gray">Chạy thử</span>` : `<span class="tag t-green">Đạt</span>`}</td></tr>`).join("")}</tbody></table></div></div>`;
+    DP.innerHTML = `<div class="${DB.busy ? "stale" : ""}">${head}${kpis}${rounds}${heat}${latest}${hist}</div>`;
+  }
+
+  // Stacked columns: repeated findings at the baseline, new ones on top; a 2px gap separates them.
+  function roundsChart(all) {
+    const rounds = all.slice(-30);
+    const W = Math.max(480, DP.clientWidth - 90), H = 220, m = { l: 36, r: 12, t: 10, b: 26 };
+    const sc = niceScale(Math.max(1, ...rounds.map(r => r.total)));
+    const band = (W - m.l - m.r) / rounds.length, bw = Math.min(24, Math.max(4, band - 6));
+    const y = v => m.t + (H - m.t - m.b) * (1 - v / sc.top);
+    const top = (x, yy, h) => { const r = Math.min(4, h); return `M${x},${yy + h}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${yy + h}Z`; };
+    const every = Math.ceil(rounds.length / 15);
+    const cols = rounds.map((r, i) => {
+      const x = m.l + i * band + (band - bw) / 2, base = y(0);
+      const hRep = base - y(r.repeated), hNew = base - y(r.new), gap = r.repeated && r.new ? 2 : 0;
+      const rep = r.repeated ? (r.new ? `<rect x="${x}" y="${base - hRep}" width="${bw}" height="${hRep}" fill="var(--c2)"/>` : `<path d="${top(x, base - hRep, hRep)}" fill="var(--c2)"/>`) : "";
+      const nw = r.new ? `<path d="${top(x, base - hRep - gap - Math.max(1, hNew - gap), Math.max(1, hNew - gap))}" fill="var(--c1)"/>` : "";
+      const t = tip([`${r.total} lỗi`, `Lần QC ${r.n} · ${fmtFull(r.time)}`, r.by ? `Người chạy: ${r.by}` : null,
+                     `${r.new} mới · ${r.repeated} lặp lại · ${r.fixed} đã sửa so với lần trước`, `${r.errors} error · ${r.warnings} warning`]);
+      return `<g>${rep}${nw}${i % every === 0 || i === rounds.length - 1 ? `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${r.n}</text>` : ""}
+        <rect x="${m.l + i * band}" y="${m.t}" width="${band}" height="${H - m.t - m.b}" fill="transparent" data-tip="${t}" tabindex="0" aria-label="Lần QC ${r.n}: ${r.total} lỗi, ${r.new} mới, ${r.repeated} lặp lại"/></g>`;
+    }).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Số lỗi qua ${rounds.length} lần QC">
+      ${sc.ticks.map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${t ? "var(--grid)" : "var(--axis)"}"/><text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end">${num(t, 0)}</text>`).join("")}
+      ${cols}</svg>${all.length > rounds.length ? `<p class="ps" style="margin:6px 0 0">Hiện ${rounds.length} lần QC gần nhất trên tổng số ${all.length}.</p>` : ""}`;
+  }
+
+  function heatmap(j) {
+    const h = j.heat, max = Math.max(...h.cells.map(c => c.n));
+    const step = n => max === 1 ? 3 : Math.round((n - 1) / (max - 1) * (SEQ.length - 1));
+    const cell = {};
+    h.cells.forEach(c => { cell[c.r + ":" + c.c] = c.n; });
+    const range = c => c.from === c.to ? `Frame ${c.from}` : `Frame ${c.from}–${c.to}`;
+    const every = Math.ceil(h.cols.length / 12);
+    const head = `<span></span>` + h.cols.map((c, i) => `<span class="cl">${i % every === 0 ? c.from : ""}</span>`).join("");
+    const rows = h.rules.map((rid, r) => `<span class="rl mono">${esc(rid)}</span>` + h.cols.map((c, ci) => {
+      const n = cell[r + ":" + ci];
+      return n ? `<a class="hc" href="${cvatJob(j.task_id, j.job_id, c.from)}" target="_top" style="background:${SEQ[step(n)]}" data-tip="${tip([`${n} lỗi`, rid, range(c)])}" aria-label="${esc(rid)}, ${range(c)}: ${n} lỗi"></a>` : `<span class="hc hc0"></span>`;
+    }).join("")).join("");
+    return `<div class="heatwrap"><div class="heat" style="grid-template-columns:max-content repeat(${h.cols.length}, 20px)">${head}${rows}</div></div>
+      ${max > 1 ? `<div class="scale">1 lỗi ${SEQ.map(c => `<i style="background:${c}"></i>`).join("")} ${max} lỗi</div>` : ""}`;
+  }
+
+  // ---------------------------------------------------------------- rule health
+  const FLAG_ORDER = ["crash", "noisy", "disputed", "silent", "idle", "off"];
+  function flagTags(r, d) {
+    if (!r.known) return `<span class="tag t-gray" title="Rule này từng báo lỗi nhưng không còn trong rules/rules.yaml">Rule đã gỡ</span>`;
+    const t = {
+      crash: `<span class="tag t-red" title="${esc(r.crash_message)}">Lỗi khi chạy · ${r.crashes} lần</span>`,
+      noisy: `<span class="tag t-orange" title="Ngưỡng có thể quá chặt, hoặc hướng dẫn gán nhãn chưa rõ">Báo ở ${pct(r.share)} số job</span>`,
+      disputed: `<span class="tag t-gold" title="Annotator cho rằng rule báo sai">${r.tickets} ticket báo nhầm${r.tickets_open ? ` · ${r.tickets_open} đang mở` : ""}${r.tickets_wrong ? ` · ${r.tickets_wrong} đã xác nhận rule sai` : ""}</span>`,
+      silent: `<span class="tag t-cyan" title="Ngưỡng có thể quá lỏng, hoặc dữ liệu chưa có lỗi loại này">${r.ran != null ? `Chạy ${r.ran} lần, chưa từng báo` : "Chưa từng báo"}</span>`,
+      idle: `<span class="tag t-gray" title="Rule đang bật trong group nhưng không lần QC nào trong kỳ chạy tới nó (job không thuộc phạm vi group, hoặc không có label rule cần)">Đang bật, chưa chạy lần nào</span>`,
+      off: `<span class="tag t-gray">Chưa bật ở group nào</span>`,
+    };
+    const tags = FLAG_ORDER.filter(f => r.flags.includes(f)).map(f => t[f]);
+    return tags.length ? tags.join("") : `<span class="tag t-green">✓ Bình thường</span>`;
+  }
+
+  function viewRules(d) {
+    const need = d.rules.filter(r => r.flags.some(f => ["crash", "noisy", "disputed"].includes(f)));
+    const jobs = d.kpis.jobs;
+    const banner = need.length
+      ? `<div class="alert warn dbsec">⚠ <span><b>${need.length} rule cần xem lại:</b> ${need.map(r => `<span class="mono">${esc(r.id)}</span>`).join(", ")}.</span></div>`
+      : `<div class="alert info dbsec">✔ <span>Không rule nào bị lỗi khi chạy, báo quá nhiều hoặc bị annotator khiếu nại trong ${esc(periodText())}.</span></div>`;
+    return banner + `<div class="lbar"><span>${d.rules.length} rule · số liệu của ${jobs} job đã QC trong ${esc(periodText())}</span><span class="sp"></span>
+        <button type="button" class="link" data-db="csv-rules">⭳ Xuất CSV</button></div>
+      <div class="tbl-wrap dbsec"><table class="tbl"><thead><tr><th>Rule</th><th>Mức</th><th class="num">Lỗi tìm được</th><th style="min-width:150px">Job dính lỗi</th><th class="num">Số lần chạy</th>
+        <th class="num">Ticket</th><th>Tình trạng</th><th>Báo gần nhất</th></tr></thead><tbody>
+      ${d.rules.map(r => `<tr class="static"><td><span class="mono" style="font-size:12.5px;font-weight:600">${esc(r.id)}</span><div class="sub">${esc(r.desc)}</div></td>
+        <td>${r.sev ? sevTag(r.sev) : ""}</td><td class="num">${r.findings}</td>
+        <td>${r.jobs}/${jobs} job<div class="meter" role="img" aria-label="${pct(r.share)} số job" style="margin-top:6px"><i style="width:${r.share * 100}%;background:var(--c1)"></i></div></td>
+        <td class="num">${r.ran != null ? r.ran : "—"}</td><td class="num">${r.tickets || "—"}</td>
+        <td><div class="flags">${flagTags(r, d)}</div></td><td>${r.last ? esc(fmtFull(r.last)) : "—"}</td></tr>`).join("")}</tbody></table></div>
+      <div class="panel howto"><p class="pt">Cách đọc cột “Tình trạng”</p><dl>
+        <dt>Lỗi khi chạy</dt><dd>Code của rule văng lỗi nên rule không kiểm được gì ở lần đó. Rê chuột vào nhãn để xem thông báo lỗi.</dd>
+        <dt>Báo ở ≥ ${pct(d.limits.noisy_share)} số job</dt><dd>Rule báo lỗi ở phần lớn job (tính khi có từ ${d.limits.noisy_min_jobs} job trở lên). Thường do ngưỡng quá chặt hoặc hướng dẫn gán nhãn chưa rõ.</dd>
+        <dt>Ticket báo nhầm</dt><dd>Annotator bấm “Báo lỗi rule này” vì cho rằng rule báo sai. Xem chi tiết ở tab Ticket lỗi.</dd>
+        <dt>Chưa từng báo</dt><dd>Rule đã chạy nhưng không tìm ra lỗi nào: dữ liệu sạch, hoặc ngưỡng quá lỏng.</dd>
+        <dt>Số lần chạy “—”</dt><dd>Các lần QC cũ chưa ghi lại rule nào đã chạy; số này có từ những lần QC mới.</dd></dl></div>`;
+  }
+
+  // ---------------------------------------------------------------- tooltip, export, events
+  let tipEl = null;
+  function showTip(lines, e) {
+    if (!tipEl) { tipEl = document.createElement("div"); tipEl.className = "dbtip"; tipEl.setAttribute("role", "tooltip"); document.body.appendChild(tipEl); }
+    tipEl.textContent = "";
+    lines.filter(Boolean).forEach((t, i) => { const el = document.createElement(i ? "span" : "b"); el.textContent = t; tipEl.appendChild(el); });
+    tipEl.hidden = false;
+    const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    let left = e.clientX + 14, topPx = e.clientY + 14;
+    if (left + w > innerWidth - 8) left = e.clientX - w - 14;
+    if (topPx + h > innerHeight - 8) topPx = e.clientY - h - 14;
+    tipEl.style.left = Math.max(8, left) + "px"; tipEl.style.top = Math.max(8, topPx) + "px";
+  }
+  function hideTip() { if (tipEl) tipEl.hidden = true; }
+  DP.addEventListener("pointermove", e => {
+    const t = e.target.closest && e.target.closest("[data-tip]");
+    if (t) showTip(t.getAttribute("data-tip").split("|"), e); else if (!e.target.closest("#db-hit")) hideTip();
+  });
+  DP.addEventListener("pointerleave", hideTip);
+  DP.addEventListener("focusin", e => {
+    const t = e.target.closest && e.target.closest("[data-tip]");
+    if (t) { const b = t.getBoundingClientRect(); showTip(t.getAttribute("data-tip").split("|"), { clientX: b.left + b.width / 2, clientY: b.top }); }
+  });
+  DP.addEventListener("focusout", hideTip);
+
+  function downloadCsv(name, head, rows) {
+    const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const text = "﻿" + [head, ...rows].map(r => r.map(q).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  function dashAct(el) {
+    const act = el.dataset.db, v = el.dataset.v, d = DB.data;
+    if (act === "reload") { hideTip(); return DB.jobId ? loadJob() : loadDash(); }
+    if (act === "days") { DB.days = +v; writeHash(); return loadDash(); }
+    if (act === "view") { DB.view = v; writeHash(); return renderDash(); }
+    if (act === "table") { DB.table = !DB.table; return renderDash(); }
+    if (act === "job") { hideTip(); DB.jobId = +v; DB.job = null; writeHash(); scrollTo(0, 0); return loadJob(); }
+    if (act === "back") { DB.jobId = null; DB.view = "jobs"; writeHash(); if (!DB.data) return loadDash(); return renderDash(); }
+    if (act === "csv-jobs" && d) return downloadCsv("qc-auto-job.csv",
+      ["Job", "Task", "Project", "So lan QC", "Error lan dau", "Error hien tai", "Warning", "Frame", "Error/100 frame", "Sach", "Lan QC gan nhat", "Nguoi chay"],
+      d.jobs.map(j => [j.job_id, j.task, j.project, j.runs, j.first_errors, j.errors, j.warnings, j.frames, j.density, j.clean ? "co" : "khong", j.last, j.by]));
+    if (act === "csv-rules" && d) return downloadCsv("qc-auto-rule.csv",
+      ["Rule", "Mo ta", "Muc", "Loi tim duoc", "Job dinh loi", "Tong job", "So lan chay", "Loi khi chay", "Ticket", "Ticket dang mo", "Tinh trang", "Bao gan nhat"],
+      d.rules.map(r => [r.id, r.desc, r.sev, r.findings, r.jobs, d.kpis.jobs, r.ran, r.crashes, r.tickets, r.tickets_open, r.flags.join(" ") || "ok", r.last]));
+  }
+  DP.addEventListener("click", e => {
+    const el = e.target.closest("[data-db]");
+    if (!el || e.target.closest("a:not([data-db])")) return;
+    e.preventDefault(); dashAct(el);
+  });
+  DP.addEventListener("keydown", e => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const el = e.target.closest("tr[data-db]");
+    if (el) { e.preventDefault(); dashAct(el); }
+  });
+  DP.addEventListener("change", e => {
+    if (e.target.id === "db-project") { DB.project = e.target.value; writeHash(); loadDash(); }
+  });
+  let dashResize = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(dashResize);
+    dashResize = setTimeout(() => { if (route === "dashboard" && (DB.data || DB.job)) renderDash(); }, 200);
+  });
+
+  meReady = loadMe().then(ticketCounts);
+  setInterval(ticketCounts, 60000);
+  const start = parseHash();
+  if (start.route === "tickets") T.params = start.params;
+  if (start.route === "dashboard") DB.params = start.params;
+  showRoute(start.route, start.sub);
+  load(true);
+})();
+</script>
+</body>
+</html>

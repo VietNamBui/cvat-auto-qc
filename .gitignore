@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+out/
+*.sqlite
+rules/.history/
+rules/*.tmp
+
+# sample frames: Mixkit license forbids redistributing them (see data/README.md)
+data/**/*.jpg
+data/**/*.png

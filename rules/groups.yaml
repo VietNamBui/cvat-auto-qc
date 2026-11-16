@@ -1,0 +1,68 @@
+# Rule groups: which rules run on which jobs. Edited from the QC Auto page (Group rule);
+# see qc/groups.py for the format. A job runs the rules switched on in every enabled
+# group whose scope contains it.
+rev: 17
+next_id: 5
+groups:
+- id: g1
+  name: 'Group Rule #1 - Tất cả các jobs'
+  enabled: true
+  scope:
+    all: true
+    projects: []
+    tasks: []
+    jobs: []
+  rules:
+  - {id: OUT_OF_IMAGE, enabled: true}
+  - {id: BOX_TOO_SMALL, enabled: true}
+  - {id: DUPLICATE_BOX, enabled: true}
+  - {id: INVALID_POLYGON, enabled: true}
+  - {id: MASK_BOX_MISMATCH, enabled: true}
+  - {id: SKELETON_POINT_MISMATCH, enabled: true}
+  - {id: POINT_HIDDEN_NOT_FLAGGED, enabled: true}
+  - {id: MISSING_REQUIRED_ATTR, enabled: true}
+  updated: '2026-11-15T15:20:48+00:00'
+  updated_by: claude-code (dọn rule cũ)
+- id: g3
+  name: Group1
+  enabled: true
+  scope:
+    all: false
+    projects: [9]
+    tasks: []
+    jobs: [89]
+  rules:
+  - {id: OUT_OF_IMAGE, enabled: false}
+  - {id: BOX_TOO_SMALL, enabled: true}
+  - {id: DUPLICATE_BOX, enabled: true}
+  - {id: MISSING_REQUIRED_ATTR, enabled: true}
+  updated: '2026-11-12T17:26:27+07:00'
+  updated_by: buivi
+- id: g4
+  name: DMS_Test
+  enabled: true
+  scope:
+    all: false
+    projects: []
+    tasks: []
+    jobs: [93]
+  rules:
+  - {id: DMS_001_EYEBROW_ORDER, enabled: true}
+  - {id: DMS_002_EYEBROW_SIDE_SWAP, enabled: true}
+  - {id: DMS_003_EYEBROW_SHAPE, enabled: true}
+  - {id: DMS_004_NOSE_STRAIGHT, enabled: true}
+  - {id: DMS_005_NOSE_SPACING, enabled: true}
+  - {id: DMS_006_NOSE_ORDER, enabled: true}
+  - {id: DMS_007_EYE_CORNERS, enabled: true}
+  - {id: DMS_008_EYE_CONTOUR, enabled: true}
+  - {id: DMS_009_EYE_CLOSED_PAIRS, enabled: true}
+  - {id: DMS_010_EYELID_CONSISTENCY, enabled: true}
+  - {id: DMS_011_EYE_PLACEMENT, enabled: true}
+  - {id: DMS_012_MOUTH_CORNERS, enabled: true}
+  - {id: DMS_013_LIP_CONTOUR, enabled: true}
+  - {id: DMS_014_MOUTH_CLOSED_PAIRS, enabled: true}
+  - {id: DMS_015_LIP_CORRESPONDENCE, enabled: true}
+  - {id: DMS_016_MOUTH_SHAPE, enabled: true}
+  - {id: DMS_026_MOUTH_IMAGE_STATE, enabled: true}
+  updated: '2026-11-15T21:43:06+07:00'
+  updated_by: buivi

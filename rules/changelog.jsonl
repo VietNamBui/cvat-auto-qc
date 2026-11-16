@@ -1,0 +1,34 @@
+{"time": "2026-11-09T10:04:03+07:00", "user": "qc_bot", "file": "defaults.yaml", "action": "disable", "rule": "BOX_TOO_SMALL"}
+{"time": "2026-11-09T10:04:55+07:00", "user": "claude-test-restore", "file": "defaults.yaml", "action": "enable", "rule": "BOX_TOO_SMALL"}
+{"time": "2026-11-09T10:06:29+07:00", "user": "qc_bot", "file": "defaults.yaml", "action": "disable", "rule": "BOX_TOO_SMALL"}
+{"time": "2026-11-09T10:06:39+07:00", "user": "claude-test-restore", "file": "defaults.yaml", "action": "enable", "rule": "BOX_TOO_SMALL"}
+{"time": "2026-11-09T10:09:26+07:00", "user": "qc_bot", "file": "defaults.yaml", "action": "disable", "rule": "BOX_TOO_SMALL"}
+{"time": "2026-11-09T10:09:47+07:00", "user": "qc_bot", "file": "defaults.yaml", "action": "enable", "rule": "BOX_TOO_SMALL"}
+{"time": "2026-11-09T10:40:28+07:00", "user": "buivi", "file": "defaults.yaml", "action": "disable", "rule": "BOX_TOO_SMALL"}
+{"time": "2026-11-09T10:42:21+07:00", "user": "buivi", "file": "defaults.yaml", "action": "enable", "rule": "BOX_TOO_SMALL"}
+{"time": "2026-11-09T14:04:51+07:00", "user": "buivi", "file": "defaults.yaml", "action": "disable", "rule": "BOX_TOO_SMALL"}
+{"time": "2026-11-09T14:04:59+07:00", "user": "buivi", "file": "defaults.yaml", "action": "enable", "rule": "BOX_TOO_SMALL"}
+{"time": "2026-11-09T14:12:07+07:00", "user": "buivi", "file": "dms_oms.yaml", "action": "disable", "rule": "EYE_STATE_EAR"}
+{"time": "2026-11-09T14:12:23+07:00", "user": "buivi", "file": "dms_oms.yaml", "action": "enable", "rule": "EYE_STATE_EAR"}
+{"time": "2026-11-09T14:18:57+07:00", "user": "buivi", "file": "dms_oms.yaml", "action": "disable", "rule": "EYE_OCC"}
+{"time": "2026-11-09T14:42:12+07:00", "user": "buivi", "file": "dms_oms.yaml", "action": "enable", "rule": "EYE_OCC"}
+{"time": "2026-11-09T16:56:49+07:00", "user": "buivi", "file": "defaults.yaml", "action": "disable", "rule": "BOX_TOO_SMALL"}
+{"time": "2026-11-09T16:56:55+07:00", "user": "buivi", "file": "defaults.yaml", "action": "enable", "rule": "BOX_TOO_SMALL"}
+{"time": "2026-11-09T22:05:35+07:00", "user": "buivi", "file": "dms_oms.yaml", "action": "disable", "rule": "EYE_STATE_EAR"}
+{"time": "2026-11-11T14:49:01+00:00", "user": "setup", "file": "groups.yaml", "action": "group_create", "group": "Chung – mọi job"}
+{"time": "2026-11-11T14:49:01+00:00", "user": "setup", "file": "groups.yaml", "action": "group_add_rules", "group": "g1", "rules": ["FRAME_UNLABELED"]}
+{"time": "2026-11-11T14:49:01+00:00", "user": "setup", "file": "groups.yaml", "action": "group_create", "group": "DMS – Face landmark 50 điểm"}
+{"time": "2026-11-11T14:49:02+00:00", "user": "setup", "file": "groups.yaml", "action": "group_add_rules", "group": "g2", "rules": ["EYEBROW_LR_ORDER", "EYE_CORNER_LR_ORDER", "NOSE_TOP_DOWN_ORDER", "FACE_REGION_ORDER", "EYE_LEFT_OCC_MIXED", "EYE_RIGHT_OCC_MIXED"]}
+{"time": "2026-11-11T22:02:55+07:00", "user": "buivi", "file": "groups.yaml", "action": "group_edit", "group": "g1"}
+{"time": "2026-11-12T17:25:41+07:00", "user": "buivi", "file": "groups.yaml", "action": "group_create", "group": "Group1"}
+{"time": "2026-11-12T17:25:53+07:00", "user": "buivi", "file": "groups.yaml", "action": "group_add_rules", "group": "g3", "rules": ["OUT_OF_IMAGE", "BOX_TOO_SMALL", "DUPLICATE_BOX", "MISSING_REQUIRED_ATTR"]}
+{"time": "2026-11-12T17:26:07+07:00", "user": "buivi", "file": "groups.yaml", "action": "disable", "group": "g3", "rule": "OUT_OF_IMAGE"}
+{"time": "2026-11-12T17:26:21+07:00", "user": "buivi", "file": "groups.yaml", "action": "enable", "group": "g3", "rule": "OUT_OF_IMAGE"}
+{"time": "2026-11-12T17:26:27+07:00", "user": "buivi", "file": "groups.yaml", "action": "disable", "group": "g3", "rule": "OUT_OF_IMAGE"}
+{"time": "2026-11-15T13:59:18+07:00", "user": "buivi", "file": "groups.yaml", "action": "group_create", "group": "DMS_Test"}
+{"time": "2026-11-15T13:59:44+07:00", "user": "buivi", "file": "groups.yaml", "action": "group_add_rules", "group": "g4", "rules": ["DMS_001_EYEBROW_ORDER", "DMS_002_EYEBROW_SIDE_SWAP", "DMS_003_EYEBROW_SHAPE"]}
+{"time": "2026-11-15T16:40:14+07:00", "user": "buivi", "file": "groups.yaml", "action": "group_add_rules", "group": "g4", "rules": ["DMS_004_NOSE_STRAIGHT", "DMS_005_NOSE_SPACING", "DMS_006_NOSE_ORDER"]}
+{"time": "2026-11-15T17:34:14+07:00", "user": "buivi", "file": "groups.yaml", "action": "group_add_rules", "group": "g4", "rules": ["DMS_007_EYE_CORNERS", "DMS_008_EYE_CONTOUR", "DMS_009_EYE_CLOSED_PAIRS", "DMS_010_EYELID_CONSISTENCY", "DMS_011_EYE_PLACEMENT"]}
+{"time": "2026-11-15T21:43:06+07:00", "user": "buivi", "file": "groups.yaml", "action": "group_add_rules", "group": "g4", "rules": ["DMS_012_MOUTH_CORNERS", "DMS_013_LIP_CONTOUR", "DMS_014_MOUTH_CLOSED_PAIRS", "DMS_015_LIP_CORRESPONDENCE", "DMS_016_MOUTH_SHAPE", "DMS_026_MOUTH_IMAGE_STATE"]}
+{"time": "2026-11-15T15:20:48+00:00", "user": "claude-code (dọn rule cũ)", "file": "groups.yaml", "action": "group_delete", "group": "g2"}
+{"time": "2026-11-15T15:20:49+00:00", "user": "claude-code (dọn rule cũ)", "file": "groups.yaml", "action": "group_remove_rule", "group": "g1", "rule": "FRAME_UNLABELED"}

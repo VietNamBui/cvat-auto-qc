@@ -1,0 +1,12 @@
+# Planned QC rules: listed on the QC Auto page ("Chưa cấu hình" when every algorithm it needs
+# exists in the library, "Chưa có thuật toán" otherwise) for planning
+# and filtering, but NOT run by the QC service.
+# An entry moves to rules.yaml once its class exists in qc/rules/ (drop `algorithms`, `check`,
+# `needs` then); it runs on a job once an admin adds it to a rule group.
+#
+# Fields: id (UPPER_CASE), domain / area / error_type (rules/taxonomy.yaml), algorithms (keys of
+#         qc/algorithms/algorithms.yaml: the techniques of the library it will use), description
+#         (annotation mistake), severity, check (how it will be checked), needs (what is missing),
+#         tags, source.
+
+planned: []

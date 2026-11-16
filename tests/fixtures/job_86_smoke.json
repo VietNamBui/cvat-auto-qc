@@ -1,0 +1,670 @@
+{
+ "format": "cvat-auto-qc/raw-v1",
+ "job": {
+  "issues": {
+   "url": "http://localhost:8080/api/issues?job_id=86",
+   "count": 0
+  },
+  "labels": {
+   "url": "http://localhost:8080/api/labels?job_id=86"
+  },
+  "url": "http://localhost:8080/api/jobs/86",
+  "id": 86,
+  "task_id": 52,
+  "task_name": "AUTO-QC smoke test",
+  "project_id": 7,
+  "project_name": "DMS-OMS Auto QC demo",
+  "assignee": null,
+  "guide_id": null,
+  "dimension": "2d",
+  "mode": "annotation",
+  "media_type": "image",
+  "bug_tracker": "",
+  "status": "annotation",
+  "stage": "annotation",
+  "state": "new",
+  "frame_count": 3,
+  "start_frame": 0,
+  "stop_frame": 2,
+  "data_chunk_size": 72,
+  "data_compressed_chunk_type": "imageset",
+  "data_original_chunk_type": "imageset",
+  "created_date": "2026-11-06 15:26:10.380980+00:00",
+  "updated_date": "2026-11-06 15:27:19.466416+00:00",
+  "type": "annotation",
+  "organization": null,
+  "target_storage": null,
+  "source_storage": null,
+  "assignee_updated_date": null,
+  "parent_job_id": null,
+  "replicas_count": 0,
+  "consensus_replicas": 0
+ },
+ "meta": {
+  "chunks_updated_date": "2026-11-06 15:26:10.348200+00:00",
+  "frames": [
+   {
+    "name": "smoke_0.jpg",
+    "related_files": 0,
+    "width": 640,
+    "height": 480,
+    "has_related_context": false
+   },
+   {
+    "name": "smoke_1.jpg",
+    "related_files": 0,
+    "width": 640,
+    "height": 480,
+    "has_related_context": false
+   },
+   {
+    "name": "smoke_2.jpg",
+    "related_files": 0,
+    "width": 640,
+    "height": 480,
+    "has_related_context": false
+   }
+  ],
+  "deleted_frames": [],
+  "chapters": null,
+  "chunk_size": 72,
+  "size": 3,
+  "image_quality": 80,
+  "start_frame": 0,
+  "stop_frame": 2,
+  "frame_filter": "",
+  "included_frames": null,
+  "storage": "local",
+  "cloud_storage_id": null
+ },
+ "labels": [
+  {
+   "name": "face",
+   "id": 137,
+   "color": "#33ddff",
+   "attributes": [
+    {
+     "name": "eye_state",
+     "mutable": true,
+     "input_type": "select",
+     "values": [
+      "unknown",
+      "open",
+      "closed"
+     ],
+     "id": 293,
+     "default_value": "unknown"
+    },
+    {
+     "name": "phone_usage",
+     "mutable": true,
+     "input_type": "checkbox",
+     "values": [
+      "false"
+     ],
+     "id": 294,
+     "default_value": "false"
+    }
+   ],
+   "type": "skeleton",
+   "sublabels": [
+    {
+     "name": "11",
+     "id": 138,
+     "color": "#22b16f",
+     "attributes": [],
+     "type": "points",
+     "has_parent": true
+    },
+    {
+     "name": "12",
+     "id": 139,
+     "color": "#daddec",
+     "attributes": [],
+     "type": "points",
+     "has_parent": true
+    },
+    {
+     "name": "13",
+     "id": 140,
+     "color": "#2ac791",
+     "attributes": [],
+     "type": "points",
+     "has_parent": true
+    },
+    {
+     "name": "14",
+     "id": 141,
+     "color": "#de22a0",
+     "attributes": [],
+     "type": "points",
+     "has_parent": true
+    },
+    {
+     "name": "15",
+     "id": 142,
+     "color": "#a7a570",
+     "attributes": [],
+     "type": "points",
+     "has_parent": true
+    },
+    {
+     "name": "16",
+     "id": 143,
+     "color": "#74db1b",
+     "attributes": [],
+     "type": "points",
+     "has_parent": true
+    },
+    {
+     "name": "17",
+     "id": 144,
+     "color": "#aaa246",
+     "attributes": [],
+     "type": "points",
+     "has_parent": true
+    },
+    {
+     "name": "18",
+     "id": 145,
+     "color": "#bfa552",
+     "attributes": [],
+     "type": "points",
+     "has_parent": true
+    },
+    {
+     "name": "19",
+     "id": 146,
+     "color": "#9b8d37",
+     "attributes": [],
+     "type": "points",
+     "has_parent": true
+    }
+   ],
+   "project_id": 7,
+   "parent_id": null,
+   "has_parent": false,
+   "svg": "<line x1=\"20\" y1=\"55\" x2=\"38\" y2=\"45\" stroke=\"black\" data-type=\"edge\" data-node-from=\"1\" stroke-width=\"0.5\" data-node-to=\"2\"></line><line x1=\"38\" y1=\"45\" x2=\"62\" y2=\"45\" stroke=\"black\" data-type=\"edge\" data-node-from=\"2\" stroke-width=\"0.5\" data-node-to=\"3\"></line><line x1=\"62\" y1=\"45\" x2=\"80\" y2=\"55\" stroke=\"black\" data-type=\"edge\" data-node-from=\"3\" stroke-width=\"0.5\" data-node-to=\"4\"></line><line x1=\"80\" y1=\"55\" x2=\"62\" y2=\"65\" stroke=\"black\" data-type=\"edge\" data-node-from=\"4\" stroke-width=\"0.5\" data-node-to=\"5\"></line><line x1=\"62\" y1=\"65\" x2=\"38\" y2=\"65\" stroke=\"black\" data-type=\"edge\" data-node-from=\"5\" stroke-width=\"0.5\" data-node-to=\"6\"></line><line x1=\"38\" y1=\"65\" x2=\"20\" y2=\"55\" stroke=\"black\" data-type=\"edge\" data-node-from=\"6\" stroke-width=\"0.5\" data-node-to=\"1\"></line><line x1=\"20\" y1=\"30\" x2=\"50\" y2=\"22\" stroke=\"black\" data-type=\"edge\" data-node-from=\"7\" stroke-width=\"0.5\" data-node-to=\"8\"></line><line x1=\"50\" y1=\"22\" x2=\"80\" y2=\"30\" stroke=\"black\" data-type=\"edge\" data-node-from=\"8\" stroke-width=\"0.5\" data-node-to=\"9\"></line><circle r=\"1.5\" stroke=\"black\" fill=\"#b3b3b3\" cx=\"20\" cy=\"55\" stroke-width=\"0.1\" data-type=\"element node\" data-element-id=\"1\" data-node-id=\"1\" data-label-id=\"138\"></circle><circle r=\"1.5\" stroke=\"black\" fill=\"#b3b3b3\" cx=\"38\" cy=\"45\" stroke-width=\"0.1\" data-type=\"element node\" data-element-id=\"2\" data-node-id=\"2\" data-label-id=\"139\"></circle><circle r=\"1.5\" stroke=\"black\" fill=\"#b3b3b3\" cx=\"62\" cy=\"45\" stroke-width=\"0.1\" data-type=\"element node\" data-element-id=\"3\" data-node-id=\"3\" data-label-id=\"140\"></circle><circle r=\"1.5\" stroke=\"black\" fill=\"#b3b3b3\" cx=\"80\" cy=\"55\" stroke-width=\"0.1\" data-type=\"element node\" data-element-id=\"4\" data-node-id=\"4\" data-label-id=\"141\"></circle><circle r=\"1.5\" stroke=\"black\" fill=\"#b3b3b3\" cx=\"62\" cy=\"65\" stroke-width=\"0.1\" data-type=\"element node\" data-element-id=\"5\" data-node-id=\"5\" data-label-id=\"142\"></circle><circle r=\"1.5\" stroke=\"black\" fill=\"#b3b3b3\" cx=\"38\" cy=\"65\" stroke-width=\"0.1\" data-type=\"element node\" data-element-id=\"6\" data-node-id=\"6\" data-label-id=\"143\"></circle><circle r=\"1.5\" stroke=\"black\" fill=\"#b3b3b3\" cx=\"20\" cy=\"30\" stroke-width=\"0.1\" data-type=\"element node\" data-element-id=\"7\" data-node-id=\"7\" data-label-id=\"144\"></circle><circle r=\"1.5\" stroke=\"black\" fill=\"#b3b3b3\" cx=\"50\" cy=\"22\" stroke-width=\"0.1\" data-type=\"element node\" data-element-id=\"8\" data-node-id=\"8\" data-label-id=\"145\"></circle><circle r=\"1.5\" stroke=\"black\" fill=\"#b3b3b3\" cx=\"80\" cy=\"30\" stroke-width=\"0.1\" data-type=\"element node\" data-element-id=\"9\" data-node-id=\"9\" data-label-id=\"146\"></circle>"
+  },
+  {
+   "name": "phone",
+   "id": 147,
+   "color": "#ff6037",
+   "attributes": [],
+   "type": "rectangle",
+   "sublabels": [],
+   "project_id": 7,
+   "parent_id": null,
+   "has_parent": false
+  },
+  {
+   "name": "occupant",
+   "id": 148,
+   "color": "#34d1b7",
+   "attributes": [
+    {
+     "name": "seat",
+     "mutable": true,
+     "input_type": "select",
+     "values": [
+      "unknown",
+      "driver",
+      "front_passenger",
+      "rear_left",
+      "rear_middle",
+      "rear_right"
+     ],
+     "id": 295,
+     "default_value": "unknown"
+    }
+   ],
+   "type": "rectangle",
+   "sublabels": [],
+   "project_id": 7,
+   "parent_id": null,
+   "has_parent": false
+  },
+  {
+   "name": "seatbelt",
+   "id": 149,
+   "color": "#fafa37",
+   "attributes": [],
+   "type": "any",
+   "sublabels": [],
+   "project_id": 7,
+   "parent_id": null,
+   "has_parent": false
+  }
+ ],
+ "annotations": {
+  "version": 0,
+  "tags": [],
+  "shapes": [
+   {
+    "type": "skeleton",
+    "label_id": 137,
+    "frame": 0,
+    "id": 9749,
+    "group": 0,
+    "source": "manual",
+    "score": 1.0,
+    "occluded": false,
+    "outside": false,
+    "z_order": 0,
+    "rotation": 0.0,
+    "points": [],
+    "attributes": [
+     {
+      "spec_id": 293,
+      "value": "unknown"
+     },
+     {
+      "spec_id": 294,
+      "value": "false"
+     }
+    ],
+    "elements": [
+     {
+      "type": "points",
+      "label_id": 138,
+      "frame": 0,
+      "id": 9753,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       300.0,
+       200.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 139,
+      "frame": 0,
+      "id": 9754,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       310.0,
+       195.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 140,
+      "frame": 0,
+      "id": 9755,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       320.0,
+       195.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 141,
+      "frame": 0,
+      "id": 9756,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       330.0,
+       200.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 142,
+      "frame": 0,
+      "id": 9757,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       320.0,
+       205.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 143,
+      "frame": 0,
+      "id": 9758,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       310.0,
+       205.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 144,
+      "frame": 0,
+      "id": 9759,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       300.0,
+       185.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 145,
+      "frame": 0,
+      "id": 9760,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       315.0,
+       180.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 146,
+      "frame": 0,
+      "id": 9761,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       330.0,
+       185.0
+      ],
+      "attributes": []
+     }
+    ]
+   },
+   {
+    "type": "rectangle",
+    "label_id": 147,
+    "frame": 0,
+    "id": 9750,
+    "group": 0,
+    "source": "manual",
+    "score": 1.0,
+    "occluded": false,
+    "outside": false,
+    "z_order": 0,
+    "rotation": 0.0,
+    "points": [
+     400.0,
+     300.0,
+     400.0,
+     360.0
+    ],
+    "attributes": [],
+    "elements": []
+   },
+   {
+    "type": "skeleton",
+    "label_id": 137,
+    "frame": 1,
+    "id": 9751,
+    "group": 0,
+    "source": "manual",
+    "score": 1.0,
+    "occluded": false,
+    "outside": false,
+    "z_order": 0,
+    "rotation": 0.0,
+    "points": [],
+    "attributes": [
+     {
+      "spec_id": 293,
+      "value": "open"
+     },
+     {
+      "spec_id": 294,
+      "value": "false"
+     }
+    ],
+    "elements": [
+     {
+      "type": "points",
+      "label_id": 144,
+      "frame": 1,
+      "id": 9768,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       300.0,
+       185.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 146,
+      "frame": 1,
+      "id": 9770,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       330.0,
+       185.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 145,
+      "frame": 1,
+      "id": 9769,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       315.0,
+       180.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 138,
+      "frame": 1,
+      "id": 9762,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       300.0,
+       200.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 139,
+      "frame": 1,
+      "id": 9763,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       310.0,
+       195.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 140,
+      "frame": 1,
+      "id": 9764,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       320.0,
+       195.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 141,
+      "frame": 1,
+      "id": 9765,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       330.0,
+       200.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 142,
+      "frame": 1,
+      "id": 9766,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       320.0,
+       205.0
+      ],
+      "attributes": []
+     },
+     {
+      "type": "points",
+      "label_id": 143,
+      "frame": 1,
+      "id": 9767,
+      "group": 0,
+      "source": "manual",
+      "score": 1.0,
+      "occluded": false,
+      "outside": false,
+      "z_order": 0,
+      "rotation": 0.0,
+      "points": [
+       310.0,
+       205.0
+      ],
+      "attributes": []
+     }
+    ]
+   },
+   {
+    "type": "rectangle",
+    "label_id": 148,
+    "frame": 2,
+    "id": 9752,
+    "group": 0,
+    "source": "manual",
+    "score": 1.0,
+    "occluded": false,
+    "outside": false,
+    "z_order": 0,
+    "rotation": 0.0,
+    "points": [
+     500.0,
+     100.0,
+     700.0,
+     400.0
+    ],
+    "attributes": [
+     {
+      "spec_id": 295,
+      "value": "unknown"
+     }
+    ],
+    "elements": []
+   }
+  ],
+  "tracks": [],
+  "intervals": []
+ }
+}

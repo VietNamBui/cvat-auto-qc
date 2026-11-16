@@ -1,0 +1,79 @@
+# Auto QC services, running next to CVAT on its Docker network.
+#   qc-service   : runs QC on the jobs people choose ("Chạy QC" button in CVAT) + QC Auto pages, port 8000
+#   qc-dashboard : Streamlit dashboard, served by CVAT's traefik at http://localhost:8080/qc/
+#
+# Start:  docker compose up -d --build      (CVAT must be running: network cvat_cvat)
+# Logs:   docker logs -f cvat_auto_qc
+name: cvat-auto-qc
+
+x-common: &common
+  build: .
+  image: cvat-auto-qc:latest
+  env_file: .env
+  restart: unless-stopped
+  volumes:
+    - qc-data:/app/out          # SQLite results + run records (shared by both services)
+    - ./rules:/app/rules        # read-write: the QC Auto page saves rule groups (rules/groups.yaml)
+  networks: [cvat]
+
+services:
+  qc-service:
+    <<: *common
+    container_name: cvat_auto_qc
+    command: ["uvicorn", "service.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      # API inside the CVAT network. Use the hyphenated alias: Django rejects "_" in Host headers.
+      CVAT_URL: http://cvat-server:8080
+      QC_DASHBOARD_URL: http://localhost:8080/qc-api/static/qc-auto.html   # QC Auto page; Issues link to its Dashboard tab
+      # What to do with a job that passes QC (no error): "none" keeps it annotation/completed,
+      # "validation" moves it to the reviewer. Jobs with errors are always sent back (rejected).
+      QC_ON_PASS: none
+    ports:
+      - "8000:8000"   # with QC_AUTO_RUN=true: webhook target for CVAT, http://host.docker.internal:8000/webhook
+    labels:
+      # QC status API + badge script for the CVAT UI, same origin: http://localhost:8080/qc-api/...
+      traefik.enable: "true"
+      traefik.docker.network: cvat_cvat
+      traefik.http.routers.qc-api.entrypoints: web
+      traefik.http.routers.qc-api.rule: Host(`localhost`) && PathPrefix(`/qc-api`)
+      traefik.http.services.qc-api.loadbalancer.server.port: "8000"
+
+  qc-dashboard:
+    <<: *common
+    container_name: cvat_auto_qc_dashboard
+    command:
+      - streamlit
+      - run
+      - dashboard/app.py
+      - --server.port=8501
+      - --server.address=0.0.0.0
+      - --server.baseUrlPath=qc
+      - --server.headless=true
+      - --browser.gatherUsageStats=false
+    volumes:
+      - qc-data:/app/out
+      - ./rules:/app/rules        # rule metadata (the dashboard shows rule names)
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      QC_PUBLIC_CVAT_URL: http://localhost:8080
+      CVAT_URL: http://cvat-server:8080   # who is the viewer (session check) + job labels
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: cvat_cvat
+      traefik.http.routers.qc-dashboard.entrypoints: web
+      traefik.http.routers.qc-dashboard.rule: Host(`localhost`) && PathPrefix(`/qc`)
+      traefik.http.services.qc-dashboard.loadbalancer.server.port: "8501"
+      # CVAT pages send "Cross-Origin-Embedder-Policy: credentialless"; a frame inside such a
+      # page is blocked unless it declares COEP too ("localhost refused to connect").
+      traefik.http.routers.qc-dashboard.middlewares: qc-embed-headers
+      traefik.http.middlewares.qc-embed-headers.headers.customresponseheaders.Cross-Origin-Embedder-Policy: credentialless
+      traefik.http.middlewares.qc-embed-headers.headers.customresponseheaders.Cross-Origin-Resource-Policy: same-origin
+
+volumes:
+  qc-data:
+
+networks:
+  cvat:
+    external: true
+    name: cvat_cvat

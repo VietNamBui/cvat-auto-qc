@@ -1,0 +1,329 @@
+# Every QC rule that has code. All rules are equal: one list, no base / project layers.
+#
+# - What a rule checks and its thresholds are in its class: qc/rules/<id>.py
+#   (id DMS_007_EYE_CORNERS -> qc/rules/dms_007_eye_corners.py). This file keeps what the QC Auto
+#   page and the Issues show: description, classification, severity, title / hint, source.
+# - Classification (domain, area, error_type) uses the values of rules/taxonomy.yaml.
+# - Which rules run on which job: the rule groups (QC Auto page -> rules/groups.yaml).
+# - Rules run in the order of this file. `skip_tainted: true` = skip objects that already got an
+#   error from an earlier rule (one root mistake, one report).
+# - Rules bound to a label (class attribute `labels`) are "not applicable" on jobs without it.
+# - Planned rules without code yet: rules/catalog.yaml.
+
+rules:
+  # ===== 1. Pre-submit checks: boxes, attributes, polygons, masks ================
+
+  - id: OUT_OF_IMAGE
+    domain: common
+    area: box
+    error_type: geometry
+    description: Box hoặc điểm bị kéo ra ngoài khung ảnh
+    severity: error
+    title: "Nằm ngoài ảnh"
+    hint: "kéo box/điểm vào trong ảnh; điểm ở ngoài khung hình thì đánh outside."
+    source: "Luật chung: box ngoài ảnh"
+
+  - id: BOX_TOO_SMALL
+    domain: common
+    area: box
+    error_type: geometry
+    description: Box nhỏ bất thường (thường do click nhầm)
+    severity: error
+    title: "Box quá nhỏ"
+    hint: "kéo box to hơn, hoặc xóa nếu vẽ nhầm."
+    source: "Luật chung: box quá nhỏ"
+    note: "Ngưỡng tạm; đặt theo phân vị kích thước box trên dữ liệu đã gán."
+
+  - id: DUPLICATE_BOX
+    domain: common
+    area: box
+    error_type: missing
+    description: 'Một object bị vẽ hai lần'
+    severity: error
+    title: "Bị vẽ trùng"
+    hint: "hai object cùng loại gần như chồng khít nhau, xóa bớt một cái."
+    source: "Luật chung: box trùng cùng class"
+
+  - id: MISSING_REQUIRED_ATTR
+    domain: common
+    area: attribute
+    error_type: attribute
+    description: Quên chọn thuộc tính bắt buộc
+    severity: error
+    title: "Chưa chọn thuộc tính"
+    hint: "chọn giá trị cho các thuộc tính còn trống / 'unknown'."
+    source: "Luật chung: thiếu thuộc tính bắt buộc"
+    note: "CVAT luôn điền giá trị mặc định, nên nên đặt mặc định trung tính 'unknown' cho attribute bắt buộc."
+
+  - id: INVALID_POLYGON
+    domain: common
+    area: polygon
+    error_type: geometry
+    description: Polygon tự cắt, hoặc diện tích gần bằng 0
+    severity: error
+    title: "Polygon không hợp lệ"
+    hint: "vẽ lại polygon: ít nhất 3 điểm, các cạnh không cắt nhau."
+    source: "Luật chung: polygon tự cắt"
+
+  - id: MASK_BOX_MISMATCH
+    domain: common
+    area: polygon
+    error_type: relation
+    description: Mask và box của cùng một object lệch nhau
+    severity: warning
+    title: "Mask lệch box"
+    hint: "chỉnh mask hoặc box cho khớp nhau."
+    source: "Luật chung: mask lệch box"
+
+  # ===== 2. Keypoints ===========================================================
+
+  - id: SKELETON_POINT_MISMATCH
+    domain: common
+    area: skeleton
+    error_type: missing
+    description: Skeleton thiếu, thừa hoặc lặp điểm (ví dụ không đủ 50 điểm)
+    tags: [face-50]
+    severity: error
+    title: "Skeleton sai số điểm"
+    hint: "vẽ lại skeleton theo đúng mẫu của label."
+    source: "Luật chung: đủ số điểm"
+    note: "Cấu trúc skeleton đúng schema (thiếu/thừa/lặp điểm)."
+
+  - id: POINT_HIDDEN_NOT_FLAGGED
+    domain: common
+    area: skeleton
+    error_type: occlusion
+    description: Điểm bị che nhưng đặt chồng lên điểm khác hoặc ở (0,0), mà không đánh cờ occluded
+    severity: warning
+    title: "Điểm có thể bị che mà chưa đánh cờ"
+    hint: "nếu điểm bị che thì đánh occluded; nằm ngoài khung thì đánh outside."
+    skip_tainted: true
+    source: "Luật chung: điểm bị che thiếu cờ visibility"
+    note: "Chỉ bắt dấu hiệu gián tiếp (điểm chồng nhau, điểm ở (0,0)). Che thật sự cần reviewer nhìn ảnh."
+
+  # ===== 3. DMS facial landmarks, 8 labels (face box + 7 skeletons, sublabel = landmark id) =====
+  # long_may_trai 0-4, long_may_phai 5-9, song_mui 10-13, mat_trai 14-21, mat_phai 22-29,
+  # moi_ngoai 30-41, moi_trong 42-49. New rules start switched off: enable them in a rule group.
+  # Skeletons are grouped by person first (qc/dms_face.py). Thresholds are provisional until
+  # calibrated on reviewed data. They report PASS / NOT_EVALUABLE as well as warnings.
+
+  - id: DMS_001_EYEBROW_ORDER
+    domain: dms
+    area: eyebrow
+    error_type: order
+    description: 'DMS-001: các điểm lông mày sai thứ tự theo tọa độ X (đảo vài điểm hoặc đánh số ngược cả chuỗi)'
+    enabled: false
+    tags: [dms-001, dms-8-labels]
+    title: "Điểm lông mày sai thứ tự"
+    hint: "đánh số 0→4 (long_may_trai) và 5→9 (long_may_phai) từ trái qua phải của ảnh; đổi lại các điểm được nêu."
+    severity: warning
+    source: "DMS-001 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "Quy ước chiều X theo label ở qc/dms_face.py X_ORDER (nguồn: Guideline 2.A.1, cần xác nhận lại). Dung sai tạm max(2 px, 2 % độ dài lông mày); đầu nghiêng quá 15° thì chiếu lên trục ngang của mặt."
+
+  - id: DMS_002_EYEBROW_SIDE_SWAP
+    domain: dms
+    area: eyebrow
+    error_type: relation
+    description: 'DMS-002: lông mày trái/phải bị gán nhầm bên (mắt bị gán nhầm bên do DMS-011 báo)'
+    enabled: false
+    tags: [dms-002, dms-8-labels, left-right]
+    title: "Lông mày trái/phải bị gán đổi bên"
+    hint: "đặt lại hai skeleton lông mày về đúng bên: long_may_trai ở lông mày phía mat_trai, long_may_phai ở lông mày phía mat_phai."
+    severity: warning
+    source: "DMS-002 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "Một frame chỉ biết mắt và lông mày mâu thuẫn; nhóm nào sai do frame lân cận đáng tin hoặc cách đánh số quyết định, không đủ thì NOT_EVALUABLE. Không bắt được trường hợp cả hai nhóm cùng đổi ở mọi frame (cần biết ảnh có lật gương không). Ngưỡng tạm MIN_SIDE_OFFSET = 0,1."
+
+  - id: DMS_003_EYEBROW_SHAPE
+    domain: dms
+    area: eyebrow
+    error_type: geometry
+    description: 'DMS-003: đường lông mày gấp khúc / xoắn bất thường (một điểm bị kéo lệch)'
+    enabled: false
+    tags: [dms-003, dms-8-labels]
+    title: "Đường lông mày gấp khúc bất thường"
+    hint: "xem lại điểm được nêu: đặt nó trở lại trên đường viền lông mày."
+    severity: warning
+    source: "DMS-003 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "So với các lông mày cùng label trong job và các frame lân cận (robust z > 3,5); cần ít nhất 8 lông mày cùng label trong job."
+
+  - id: DMS_004_NOSE_STRAIGHT
+    domain: dms
+    area: nose
+    error_type: geometry
+    description: 'DMS-004: bốn landmark sống mũi 10–13 không gần một đường thẳng (một điểm bị đặt lệch sang bên)'
+    enabled: false
+    tags: [dms-004, dms-8-labels]
+    title: "Sống mũi không thẳng"
+    hint: "đưa điểm được nêu về đúng đường sống mũi; nếu là điểm 10 hoặc 13 thì kiểm tra lại đầu trên / đầu dưới sống mũi."
+    severity: warning
+    source: "DMS-004 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "So với chính job và frame lân cận (robust z > 3,5, sàn nhiễu 2 px), không có ngưỡng cố định; chưa hiệu chỉnh trên dữ liệu đã duyệt. Bốn điểm sai mà vẫn thẳng hàng thì không phát hiện được."
+
+  - id: DMS_005_NOSE_SPACING
+    domain: dms
+    area: nose
+    error_type: geometry
+    description: 'DMS-005: khoảng cách giữa các landmark sống mũi không đồng đều (một điểm quá gần / quá xa điểm kề)'
+    enabled: false
+    tags: [dms-005, dms-8-labels]
+    title: "Khoảng cách các điểm sống mũi bất thường"
+    hint: "dời điểm được nêu dọc sống mũi để các đoạn 10–11, 11–12, 12–13 hợp lý với hình sống mũi."
+    severity: warning
+    source: "DMS-005 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "Đo dọc sống mũi theo tỷ lệ chiều dài (không phụ thuộc cỡ mặt, độ lệch ngang thuộc DMS-004); so với chính job và frame lân cận, không có ngưỡng CV cố định."
+
+  - id: DMS_006_NOSE_ORDER
+    domain: dms
+    area: nose
+    error_type: order
+    description: 'DMS-006: landmark sống mũi bị đảo thứ tự từ trên xuống (đảo vài điểm hoặc đánh số ngược cả chuỗi)'
+    enabled: false
+    tags: [dms-006, dms-8-labels, top-bottom]
+    title: "Điểm sống mũi sai thứ tự trên → dưới"
+    hint: "đánh số 10 ở đầu trên sống mũi, rồi 11, 12, và 13 ở đầu dưới."
+    severity: warning
+    source: "DMS-006 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "Hướng trên → dưới lấy từ lông mày → mắt (độc lập với 10–13). Dung sai tạm max(2 px, 2 % chiều dài); đầu nghiêng quá 15° thì chiếu lên trục dọc của mặt."
+
+  - id: DMS_007_EYE_CORNERS
+    domain: dms
+    area: eye
+    error_type: geometry
+    description: 'DMS-007: đuôi mắt / khóe mắt (14, 18 · 26, 22) không nằm ở hai đầu mắt theo trục mắt, hoặc đầu trong / đầu ngoài bị đảo'
+    enabled: false
+    tags: [dms-007, dms-8-labels, eye-corner]
+    title: "Đuôi mắt hoặc khóe mắt không ở đầu mắt"
+    hint: "đặt đuôi mắt (14 / 26) ở đầu ngoài và khóe mắt (18 / 22) ở đầu trong, sát mũi; không để điểm mí nào vượt ra ngoài hai đầu mắt."
+    severity: warning
+    source: "DMS-007 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "Trục mắt = PCA của mọi điểm mắt; dung sai số học max(2 px, 2 % chiều rộng mắt). Chỉ kiểm vị trí tương đối của annotation, chưa đối chiếu ảnh."
+
+  - id: DMS_008_EYE_CONTOUR
+    domain: dms
+    area: eye
+    error_type: order
+    description: 'DMS-008: đường viền mắt sai thứ tự điểm, hai mí bắt chéo hoặc tự cắt (điểm đối diện trùng nhau khi nhắm mắt là hợp lệ)'
+    enabled: false
+    tags: [dms-008, dms-8-labels, eye-contour]
+    title: "Đường viền mắt bị xoắn hoặc sai thứ tự"
+    hint: "đặt lại các điểm mí trên 15–17 (23–25) và mí dưới 19–21 (27–29) theo thứ tự từ đuôi mắt tới khóe mắt, mí trên ở trên mí dưới."
+    severity: warning
+    source: "DMS-008 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "Không kết luận mắt mở hay nhắm. Cặp điểm cách nhau không quá dung sai được coi là trùng có chủ đích."
+
+  - id: DMS_009_EYE_CLOSED_PAIRS
+    domain: dms
+    area: eye
+    error_type: geometry
+    description: 'DMS-009: mắt nhắm (theo bằng chứng độc lập) nhưng các cặp mí (15,19), (16,20), (17,21) / (23,27), (24,28), (25,29) không trùng nhau'
+    enabled: false
+    tags: [dms-009, dms-8-labels, eye-closure]
+    title: "Mắt nhắm nhưng cặp mí trên / dưới không trùng nhau"
+    hint: "khi mắt nhắm, đặt mỗi điểm mí trên trùng với điểm mí dưới đối diện."
+    severity: warning
+    source: "DMS-009 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "Chưa có nguồn trạng thái mắt độc lập (attribute được guideline xác nhận hoặc phân tích ảnh đã hiệu chỉnh): hiện luôn KHÔNG ĐÁNH GIÁ ĐƯỢC. Dung sai tạm 4 px (2 lần click × 2 px)."
+
+  - id: DMS_010_EYELID_CONSISTENCY
+    domain: dms
+    area: eye
+    error_type: temporal
+    description: 'DMS-010: một cặp mí thay đổi độ mở bất thường so với chính nó ở các frame lân cận trong khi các cặp khác vẫn theo chuyển động chung'
+    enabled: false
+    tags: [dms-010, dms-8-labels, eyelid, temporal]
+    title: "Hình học mí mắt không nhất quán"
+    hint: "kiểm tra lại cặp điểm mí được nêu: độ mở của nó phải thay đổi cùng nhịp với các cặp còn lại (trừ khi mắt thật sự như vậy)."
+    severity: warning
+    source: "DMS-010 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "Cần frame lân cận gần về thời gian (±2 frame, cùng người). Trừ thay đổi chung của ba cặp (chớp mắt, quay đầu) trước khi so."
+
+  - id: DMS_011_EYE_PLACEMENT
+    domain: dms
+    area: eye
+    error_type: relation
+    description: 'DMS-011: cả nhóm mắt bị đặt lệch vị trí so với lông mày, sống mũi, mắt kia (và box face), hoặc hai mắt bị gán đổi bên; không xét độ mở mí (DMS-010)'
+    enabled: false
+    tags: [dms-011, dms-8-labels, eye-placement]
+    title: "Cả nhóm mắt bị đặt lệch vị trí"
+    hint: "dời cả skeleton mắt được nêu về đúng chỗ (ngay dưới lông mày cùng bên, cân với mắt kia); nếu mắt đúng thì kiểm tra lông mày / sống mũi."
+    severity: warning
+    source: "DMS-011 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "Tâm mắt = trung điểm hai đầu mắt. Mốc: lông mày + sống mũi (chính), mắt kia, box face. So với khuôn mặt điển hình của job và cùng người ở ±2 frame; giống frame lân cận thì coi là tư thế. Chiều rộng mắt chỉ để tham khảo."
+
+  - id: DMS_012_MOUTH_CORNERS
+    domain: dms
+    area: mouth
+    error_type: geometry
+    description: 'DMS-012: mép miệng (30 / 36 môi ngoài, 42 / 46 môi trong) không nằm ở hai đầu miệng theo trục miệng, hoặc mép trái / phải bị đảo'
+    enabled: false
+    tags: [dms-012, dms-8-labels, mouth-corner]
+    title: "Mép miệng không ở đầu miệng"
+    hint: "đặt 30 / 42 ở mép miệng bên trái ảnh và 36 / 46 ở mép bên phải; không để điểm môi nào vượt ra ngoài hai mép."
+    severity: warning
+    source: "DMS-012 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "Trục miệng = PCA của mọi điểm môi; chiều trái → phải lấy từ hướng mặt. Dung sai số học max(2 px, 2 % chiều rộng miệng)."
+
+  - id: DMS_013_LIP_CONTOUR
+    domain: dms
+    area: mouth
+    error_type: order
+    description: 'DMS-013: viền môi ngoài / môi trong sai thứ tự điểm, môi trên / dưới bắt chéo hoặc tự cắt (miệng đóng làm điểm trùng là hợp lệ)'
+    enabled: false
+    tags: [dms-013, dms-8-labels, lip-contour]
+    title: "Viền môi bị xoắn hoặc sai thứ tự"
+    hint: "đặt lại các điểm viền môi theo thứ tự từ mép trái sang mép phải (môi ngoài 31–35 trên, 41–37 dưới; môi trong 43–45 trên, 47–49 dưới)."
+    severity: warning
+    source: "DMS-013 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "Môi trong nối 42-43-44-45-46-49-48-47-42. Hai điểm cách nhau ≤ 4 px coi là trùng có chủ đích."
+
+  - id: DMS_014_MOUTH_CLOSED_PAIRS
+    domain: dms
+    area: mouth
+    error_type: geometry
+    description: 'DMS-014: miệng đóng (theo bằng chứng độc lập) nhưng cặp môi trong (43,47), (44,48), (45,49) không trùng nhau'
+    enabled: false
+    tags: [dms-014, dms-8-labels, mouth-closure]
+    title: "Miệng đóng nhưng cặp môi trong không trùng nhau"
+    hint: "khi miệng đóng, đặt 47 trùng 43, 48 trùng 44, 49 trùng 45."
+    severity: warning
+    source: "DMS-014 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "Chưa có nguồn trạng thái miệng độc lập (attribute được guideline xác nhận hoặc phân tích ảnh đã hiệu chỉnh): hiện luôn KHÔNG ĐÁNH GIÁ ĐƯỢC. Dung sai tạm 4 px."
+
+  - id: DMS_015_LIP_CORRESPONDENCE
+    domain: dms
+    area: mouth
+    error_type: relation
+    description: 'DMS-015: cặp điểm môi trên / dưới (môi ngoài 31-41, 32-40, 33-39, 34-38, 35-37; môi trong 43-47, 44-48, 45-49) không cùng vị trí theo chiều ngang của miệng'
+    enabled: false
+    tags: [dms-015, dms-8-labels, lip-pairs]
+    title: "Điểm môi trên / dưới không tương ứng"
+    hint: "đặt điểm môi dưới thẳng với điểm môi trên đối diện theo chiều ngang của miệng: 41 dưới 31 … 37 dưới 35; 47 dưới 43, 48 dưới 44, 49 dưới 45."
+    severity: warning
+    source: "DMS-015 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "Điều kiện trực tiếp (điểm ngang với điểm khác hơn là điểm đối diện) + so với frame lân cận / cả job. Lệch dọc của một điểm môi thuộc DMS-016."
+
+  - id: DMS_016_MOUTH_SHAPE
+    domain: dms
+    area: mouth
+    error_type: geometry
+    description: 'DMS-016: hình dạng miệng biến dạng cục bộ (một điểm môi lệch) so với chính miệng đó ở các frame lân cận'
+    enabled: false
+    tags: [dms-016, dms-8-labels, mouth-shape, temporal]
+    title: "Hình dạng miệng bất thường"
+    hint: "kiểm tra lại điểm môi được nêu: nó lệch khỏi đường môi so với các frame xung quanh."
+    severity: warning
+    source: "DMS-016 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "Như DMS-010 phần B: đồng dạng của cả miệng + độ mở riêng từng viền, leave-one-out, robust z so với frame lân cận và cả job. Cần frame lân cận gần về thời gian."
+
+  - id: DMS_026_MOUTH_IMAGE_STATE
+    domain: dms
+    area: mouth
+    error_type: geometry
+    description: 'DMS-026: annotation vẽ miệng đóng trong khi ảnh cho thấy miệng mở (bằng chứng từ phân tích ảnh truyền thống)'
+    enabled: false
+    tags: [dms-026, dms-8-labels, image-based]
+    title: "Annotation miệng không khớp trạng thái miệng trong ảnh"
+    hint: "xem lại ảnh: nếu miệng đang mở thì đặt môi trong theo đúng độ mở."
+    severity: warning
+    source: "DMS-026 (danh sách 27 rule DMS, 15/11/2026)"
+    note: "CHƯA HOÀN THIỆN: chưa có bộ phân tích ảnh (OpenCV) đủ tin cậy, rule luôn KHÔNG ĐÁNH GIÁ ĐƯỢC cho tới khi có bằng chứng loại pixel."

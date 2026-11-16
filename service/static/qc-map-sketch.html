@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sơ đồ thuật toán</title>
+<style>
+  :root {
+    --primary: #1890ff; --primary-soft: #e6f7ff; --primary-border: #91d5ff;
+    --text: #262626; --text-2: #595959; --muted: #8c8c8c; --faint: #bfbfbf;
+    --border: #d9d9d9; --split: #f0f0f0; --bg: #f0f2f5;
+    --block: #595959; --block-bg: #fafafa;
+    --ok: #52c41a; --ok-bg: #f6ffed; --ok-bd: #b7eb8f;
+    --todo: #fa8c16; --todo-bg: #fff7e6; --todo-bd: #ffd591;
+    --red: #cf1322; --gold: #d48806;
+    --edge: #b8c4d6; --edge-hl: #1890ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  .mono { font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace; }
+  [hidden] { display: none !important; }
+
+  .proto { background: #fffbe6; border-bottom: 1px solid #ffe58f; color: #614700; padding: 6px 24px; font-size: 13px; }
+  .wrap { max-width: 1500px; margin: 0 auto; padding: 18px 24px 48px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  .sub { color: var(--muted); margin: 2px 0 14px; }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--split); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
+  .seg { display: inline-flex; background: #f5f5f5; border-radius: 6px; padding: 3px; gap: 2px; }
+  .seg button { border: none; background: none; padding: 4px 14px; border-radius: 4px; cursor: pointer; color: var(--text-2); }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,.08); font-weight: 500; }
+  .bar label { display: inline-flex; gap: 6px; align-items: center; color: var(--text-2); cursor: pointer; font-size: 13px; }
+  .bar input[type=checkbox] { accent-color: var(--primary); }
+  .bar input[type=search] { height: 32px; border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; min-width: 240px; }
+  .bar input[type=search]:focus { outline: none; border-color: #40a9ff; box-shadow: 0 0 0 2px rgba(24,144,255,.2); }
+  .bar .sp { flex: 1; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--text-2); margin: 0 2px 12px; align-items: center; }
+  .legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
+  .lg-node { width: 14px; height: 10px; border-radius: 3px; border: 1px solid; }
+  .lg-line { width: 26px; height: 0; border-top: 2px solid var(--edge); }
+  .lg-line.dash { border-top-style: dashed; }
+
+  /* ---------- graph ---------- */
+  .stage { position: relative; background: #fff; border: 1px solid var(--split); border-radius: 8px; padding: 16px 12px; overflow-x: auto; }
+  .cols { position: relative; display: grid; gap: 64px; align-items: center; min-width: max-content; z-index: 1; }
+  .col { display: flex; flex-direction: column; gap: 8px; justify-content: center; min-width: 200px; }
+  .stage.overview .cols { align-items: start; }
+  .stage.overview .col { justify-content: flex-start; }
+  .colhead { position: sticky; top: 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; text-align: center; }
+  svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 0; overflow: visible; }
+  svg.edges path { fill: none; stroke: var(--edge); stroke-width: 1.4; transition: stroke .15s, opacity .15s; }
+  svg.edges path.dash { stroke-dasharray: 5 4; }
+  svg.edges path.hl { stroke: var(--edge-hl); stroke-width: 2; }
+
+  .node { position: relative; border: 1px solid var(--split); border-radius: 6px; background: #fff; padding: 6px 10px; cursor: pointer; transition: opacity .15s, border-color .15s, box-shadow .15s; max-width: 280px; }
+  .node:hover, .node:focus-visible { border-color: var(--primary-border); box-shadow: 0 2px 8px rgba(0,0,0,.08); outline: none; }
+  .node .t { font-weight: 600; font-size: 13px; line-height: 1.35; }
+  .node .c { font-size: 11px; color: var(--muted); }
+  .node.block { background: var(--block-bg); border-style: dashed; border-color: var(--border); }
+  .node.block .t { font-weight: 500; }
+  .node.algo.ready { border-left: 4px solid var(--ok); }
+  .node.algo.planned { border-left: 4px solid var(--todo); background: #fffcf7; }
+  .node.rule { padding: 4px 10px; border-left: 3px solid var(--gold); }
+  .node.rule.error { border-left-color: var(--red); }
+  .node.rule .t { font-family: SFMono-Regular, Consolas, monospace; font-size: 11.5px; font-weight: 600; }
+  .node.rule.notready { background: #fafafa; }
+  .node.rule.notready .t { color: var(--text-2); }
+  .node .badge { font-size: 10.5px; border-radius: 3px; padding: 0 5px; margin-left: 4px; font-weight: 500; vertical-align: 1px; }
+  .badge.ok { color: #389e0d; background: var(--ok-bg); }
+  .badge.todo { color: #d46b08; background: var(--todo-bg); }
+  .badge.n { color: var(--primary); background: var(--primary-soft); }
+  .node.center { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(24,144,255,.18); }
+  .node.match { box-shadow: 0 0 0 2px #ffe58f; border-color: #faad14; }
+
+  .stage.dim .node:not(.hl) { opacity: .28; }
+  .stage.dim svg.edges path:not(.hl) { opacity: .15; }
+
+  /* tooltip */
+  .tip { position: fixed; z-index: 50; max-width: 360px; background: #fff; border-radius: 8px; box-shadow: 0 6px 16px rgba(0,0,0,.12), 0 3px 6px -4px rgba(0,0,0,.12); padding: 10px 12px; font-size: 13px; pointer-events: none; }
+  .tip b { display: block; margin-bottom: 2px; }
+  .tip small { color: var(--muted); }
+
+  .crumbs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 0 2px 10px; font-size: 13px; color: var(--muted); }
+  .crumbs button { border: none; background: none; color: var(--primary); cursor: pointer; padding: 0; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="proto">🧪 <b>Bản phác thảo</b> ý tưởng sơ đồ thuật toán · rule và thuật toán là dữ liệu thật · quan hệ "thuật toán dùng lại thuật toán" của các thuật toán chưa viết là <b>đề xuất</b> (dây đứt)</div>
+<div class="wrap">
+  <h1>Sơ đồ thuật toán</h1>
+  <p class="sub">Một thuật toán chẻ nhánh ra các rule dùng nó; thuật toán có thể dùng lại hàm nền hoặc thuật toán khác.</p>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Kiểu xem">
+      <button type="button" data-mode="overview" aria-pressed="true">Toàn cảnh</button>
+      <button type="button" data-mode="focus" aria-pressed="false">Sơ đồ nhánh</button>
+    </div>
+    <input type="search" id="q" placeholder="Tìm và tô sáng… (vd: iou, mắt, khoảng cách)" aria-label="Tìm">
+    <label><input type="checkbox" id="hide-unused" checked> Ẩn thuật toán chưa có rule</label>
+    <label><input type="checkbox" id="show-blocks" checked> Hiện hàm nền</label>
+    <span class="sp"></span>
+    <span id="stat" style="color:var(--muted);font-size:13px"></span>
+  </div>
+
+  <div class="legend">
+    <span><i class="lg-node" style="border-color:#8c8c8c;border-style:dashed;background:var(--block-bg)"></i>Hàm nền (qc/geometry.py)</span>
+    <span><i class="lg-node" style="border-color:var(--split);border-left:4px solid var(--ok)"></i>Thuật toán đã có</span>
+    <span><i class="lg-node" style="border-color:var(--split);border-left:4px solid var(--todo)"></i>Thuật toán chưa viết</span>
+    <span><i class="lg-node" style="border-color:var(--split);border-left:3px solid var(--red)"></i>Rule mức error</span>
+    <span><i class="lg-node" style="border-color:var(--split);border-left:3px solid var(--gold)"></i>Rule mức warning</span>
+    <span><i class="lg-line"></i>Đang dùng trong code</span>
+    <span><i class="lg-line dash"></i>Đề xuất / chưa chạy</span>
+  </div>
+
+  <div class="crumbs" id="crumbs" hidden></div>
+  <div class="stage" id="stage"><div style="color:var(--muted);padding:24px">Đang tải dữ liệu…</div></div>
+  <p class="note" id="note"></p>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
+
+  // ---------------------------------------------------------------- building blocks + reuse
+  // Shared helpers of qc/geometry.py. `planned` = proposed new helper.
+  const BLOCKS = {
+    is_finite: "Số hợp lệ (không NaN/Inf)",
+    distance: "Khoảng cách hai điểm",
+    polygon_area: "Diện tích polygon",
+    segments_intersect: "Hai đoạn thẳng cắt nhau",
+    polygon_self_intersects: "Vòng điểm / polygon tự cắt",
+    bbox_area: "Diện tích box",
+    iou: "Độ trùng hai box (IoU)",
+    mask_tight_bbox: "Khung bao sát của mask",
+    opening_ratio: "Độ mở EAR / MAR",
+    point_in_box: "Điểm nằm trong box",
+  };
+  const PLANNED_BLOCKS = new Set(["point_in_box"]);
+  // consumer: [providers]. CODE = read from the imports in qc/checks + qc/geometry.py today.
+  const CODE_USES = {
+    inside_image: ["is_finite"],
+    duplicate_shape: ["iou"],
+    mask_box: ["iou", "mask_tight_bbox"],
+    polygon_valid: ["polygon_area", "polygon_self_intersects"],
+    distance_ratio: ["distance"],
+    ratio_vs_attribute: ["opening_ratio"],
+    polygon_self_intersects: ["segments_intersect"],
+    iou: ["bbox_area"],
+    opening_ratio: ["distance"],
+  };
+  // Proposal for algorithms not written yet (dashed): what they would reuse.
+  const PROPOSED_USES = {
+    point_ring_valid: ["polygon_self_intersects"],
+    pairs_coincide: ["distance", "all_or_none"],
+    extreme_point: ["relative_position"],
+    aligned_pairs: ["distance"],
+    collinear_points: ["distance"],
+    point_jitter: ["distance"],
+    contour_slide: ["distance"],
+    object_overlap: ["iou"],
+    track_continuity: ["iou"],
+    group_match: ["point_in_box"],
+  };
+
+  // ---------------------------------------------------------------- graph model
+  let N = {}, OUT = {}, IN = {};   // nodes, edges: provider -> consumers, consumer -> providers
+  const edgeKey = (a, b) => a + ">" + b;
+  let PROPOSED = new Set();
+
+  function build(lib) {
+    N = {}; OUT = {}; IN = {}; PROPOSED = new Set();
+    const add = (id, n) => { N[id] = { id, ...n }; OUT[id] = []; IN[id] = []; };
+    const link = (p, c, proposed) => {
+      if (!N[p] || !N[c] || OUT[p].includes(c)) return;
+      OUT[p].push(c); IN[c].push(p);
+      if (proposed) PROPOSED.add(edgeKey(p, c));
+    };
+    for (const [k, label] of Object.entries(BLOCKS)) add("b:" + k, { type: "block", key: k, label, code: k, planned: PLANNED_BLOCKS.has(k) });
+    for (const a of lib.algorithms) add("a:" + a.id, { type: "algo", key: a.id, label: a.name, code: a.id, ready: a.ready, summary: a.summary });
+    for (const r of lib.rules) add("r:" + r.id, { type: "rule", key: r.id, label: r.id, desc: r.desc, sev: r.sev, state: r.algo_state });
+    const ref = k => N["a:" + k] ? "a:" + k : "b:" + k;
+    for (const [c, ps] of Object.entries(CODE_USES)) ps.forEach(p => link(ref(p), ref(c), false));
+    for (const [c, ps] of Object.entries(PROPOSED_USES)) ps.forEach(p => link(ref(p), ref(c), true));
+    for (const r of lib.rules) if (r.algorithm) link("a:" + r.algorithm, "r:" + r.id, r.algo_state !== "ready");
+  }
+
+  const reach = (id, dir) => {        // all nodes upstream (IN) or downstream (OUT)
+    const seen = new Set([id]), todo = [id], G = dir === "up" ? IN : OUT;
+    while (todo.length) for (const n of G[todo.pop()] || []) if (!seen.has(n)) { seen.add(n); todo.push(n); }
+    return seen;
+  };
+
+  // ---------------------------------------------------------------- options
+  let mode = "overview", focusId = null, history = [];
+  const visible = () => {
+    const hideUnused = $("#hide-unused").checked, showBlocks = $("#show-blocks").checked;
+    const keep = new Set();
+    for (const id in N) {
+      const n = N[id];
+      if (n.type === "block" && !showBlocks) continue;
+      if (hideUnused && n.type !== "rule" && ![...reach(id, "down")].some(x => N[x].type === "rule")) continue;
+      keep.add(id);
+    }
+    return keep;
+  };
+
+  // ---------------------------------------------------------------- layout: columns
+  function overviewColumns(keep) {
+    // block | algorithms | algorithms built on other algorithms | rules
+    const algoLevel = {};
+    const lvl = id => {
+      if (algoLevel[id] != null) return algoLevel[id];
+      const ps = IN[id].filter(p => N[p].type === "algo");
+      return (algoLevel[id] = ps.length ? 1 + Math.max(...ps.map(lvl)) : 0);
+    };
+    const ids = [...keep];
+    const maxL = Math.max(0, ...ids.filter(i => N[i].type === "algo").map(lvl));
+    const cols = [];
+    const head = [];
+    if ($("#show-blocks").checked) { cols.push(ids.filter(i => N[i].type === "block")); head.push("Hàm nền"); }
+    for (let l = 0; l <= maxL; l++) {
+      cols.push(ids.filter(i => N[i].type === "algo" && lvl(i) === l));
+      head.push(l === 0 ? "Thuật toán" : "Thuật toán ghép" + (maxL > 1 ? " · cấp " + (l + 1) : ""));
+    }
+    cols.push(ids.filter(i => N[i].type === "rule")); head.push("Rule");
+    order(cols);
+    return { cols, head };
+  }
+
+  function order(cols) {
+    // barycenter sweeps to reduce crossings
+    const pos = {};
+    const setPos = () => cols.forEach(c => c.forEach((id, i) => { pos[id] = c.length > 1 ? i / (c.length - 1) : .5; }));
+    // start: algorithms by readiness + rule count, rules grouped by their algorithm
+    cols.forEach(c => c.sort((a, b) => (N[a].type === "algo" ? (N[b].ready - N[a].ready) || (OUT[b].length - OUT[a].length) : 0)));
+    setPos();
+    for (let it = 0; it < 6; it++) {
+      for (let k = cols.length - 1; k >= 0; k--) bary(cols[k], OUT);
+      for (let k = 0; k < cols.length; k++) bary(cols[k], IN);
+    }
+    function bary(col, G) {
+      const score = id => { const ns = G[id].filter(n => pos[n] != null); return ns.length ? ns.reduce((s, n) => s + pos[n], 0) / ns.length : pos[id]; };
+      const sc = Object.fromEntries(col.map(id => [id, score(id)]));
+      col.sort((a, b) => sc[a] - sc[b]);
+      col.forEach((id, i) => { pos[id] = col.length > 1 ? i / (col.length - 1) : .5; });
+    }
+  }
+
+  function focusColumns(center, keep) {
+    // mind map: what it uses on the left (by distance), what uses it on the right
+    const left = [], right = [];
+    const bfs = (G, out) => {
+      let frontier = [center], seen = new Set([center]);
+      while (frontier.length) {
+        const next = [];
+        for (const id of frontier) for (const n of G[id]) if (!seen.has(n) && keep.has(n)) { seen.add(n); next.push(n); }
+        if (next.length) out.push(next);
+        frontier = next;
+      }
+    };
+    bfs(IN, left); bfs(OUT, right);
+    const cols = [...left.reverse(), [center], ...right];
+    const head = [...left.map((_, i) => i === left.length - 1 ? "Dùng" : "Dùng gián tiếp"), "", ...right.map((_, i) => i === 0 ? "Được dùng bởi" : "Gián tiếp")];
+    order(cols);
+    return { cols, head };
+  }
+
+  // ---------------------------------------------------------------- render
+  const stage = $("#stage");
+  function nodeHtml(id) {
+    const n = N[id];
+    if (n.type === "block") return `<div class="node block" data-id="${id}" tabindex="0"><div class="t">${esc(n.label)}${n.planned ? '<span class="badge todo">mới</span>' : ""}</div><div class="c mono">${esc(n.code)}()</div></div>`;
+    if (n.type === "algo") {
+      const nr = OUT[id].filter(x => N[x].type === "rule").length;
+      return `<div class="node algo ${n.ready ? "ready" : "planned"}" data-id="${id}" tabindex="0"><div class="t">${esc(n.label)}${nr ? `<span class="badge n">${nr} rule</span>` : ""}</div><div class="c mono">${esc(n.code)}${n.ready ? "" : " · chưa viết"}</div></div>`;
+    }
+    return `<div class="node rule ${n.sev === "error" ? "error" : ""} ${n.state !== "ready" ? "notready" : ""}" data-id="${id}" tabindex="0"><div class="t">${esc(n.label)}</div></div>`;
+  }
+
+  function render() {
+    const keep = visible();
+    if (mode === "focus" && (!focusId || !keep.has(focusId))) focusId = defaultFocus(keep);
+    const { cols, head } = mode === "overview" ? overviewColumns(keep) : focusColumns(focusId, keep);
+    const shown = new Set(cols.flat());
+    stage.classList.toggle("overview", mode === "overview");
+    stage.innerHTML = `<svg class="edges"></svg><div class="cols" style="grid-template-columns:repeat(${cols.length}, minmax(200px, auto))">` +
+      cols.map((c, i) => `<div class="col">${head[i] ? `<div class="colhead">${esc(head[i])}</div>` : ""}${c.map(nodeHtml).join("")}</div>`).join("") + `</div>`;
+    if (mode === "focus") stage.querySelector(`[data-id="${CSS.escape(focusId)}"]`).classList.add("center");
+    drawEdges(shown);
+    highlightSearch();
+    const counts = t => [...shown].filter(i => N[i].type === t).length;
+    $("#stat").textContent = `${counts("algo")} thuật toán · ${counts("rule")} rule · ${counts("block")} hàm nền`;
+    renderCrumbs();
+    $("#note").textContent = mode === "overview"
+      ? "Rê chuột vào một ô để sáng cả nhánh liên quan · bấm vào ô để mở sơ đồ nhánh của nó."
+      : "Bên trái: những gì nó dùng · bên phải: những gì dùng nó (thuật toán ghép, rule) · bấm ô khác để chuyển tâm.";
+  }
+
+  function drawEdges(shown) {
+    const svg = stage.querySelector("svg.edges"), box = stage.getBoundingClientRect();
+    const W = stage.scrollWidth, H = stage.scrollHeight;
+    svg.setAttribute("width", W); svg.setAttribute("height", H);
+    const rect = id => { const el = stage.querySelector(`[data-id="${CSS.escape(id)}"]`); if (!el) return null; const r = el.getBoundingClientRect(); return { l: r.left - box.left + stage.scrollLeft, r: r.right - box.left + stage.scrollLeft, y: r.top - box.top + r.height / 2 }; };
+    const R = {}; shown.forEach(id => { R[id] = rect(id); });
+    let html = "";
+    for (const p of shown) for (const c of OUT[p]) {
+      if (!shown.has(c)) continue;
+      const a = R[p], b = R[c];
+      if (!a || !b) continue;
+      let d;
+      if (b.l >= a.r) { const dx = Math.max(30, (b.l - a.r) / 2); d = `M${a.r},${a.y} C${a.r + dx},${a.y} ${b.l - dx},${b.y} ${b.l},${b.y}`; }
+      else { d = `M${a.l},${a.y} C${a.l - 40},${a.y} ${b.l - 40},${b.y} ${b.l},${b.y}`; } // same column: loop on the left
+      html += `<path d="${d}" data-e="${esc(edgeKey(p, c))}" class="${PROPOSED.has(edgeKey(p, c)) ? "dash" : ""}"></path>`;
+    }
+    svg.innerHTML = html;
+  }
+
+  // ---------------------------------------------------------------- interaction
+  function lineage(id) { return new Set([...reach(id, "up"), ...reach(id, "down")]); }
+  function setHighlight(id) {
+    if (!id) { stage.classList.remove("dim"); stage.querySelectorAll(".hl").forEach(e => e.classList.remove("hl")); return; }
+    const L = lineage(id);
+    stage.classList.add("dim");
+    stage.querySelectorAll(".node").forEach(e => e.classList.toggle("hl", L.has(e.dataset.id)));
+    stage.querySelectorAll("svg.edges path").forEach(p => { const [a, b] = p.dataset.e.split(">"); p.classList.toggle("hl", L.has(a) && L.has(b)); });
+  }
+  const tip = $("#tip");
+  stage.addEventListener("mouseover", e => {
+    const el = e.target.closest(".node"); if (!el) return;
+    setHighlight(el.dataset.id);
+    const n = N[el.dataset.id];
+    const ups = IN[n.id].map(x => N[x].label), downs = OUT[n.id].filter(x => N[x].type !== "rule").map(x => N[x].label);
+    tip.innerHTML = n.type === "rule"
+      ? `<b class="mono">${esc(n.label)}</b>${esc(n.desc)}<br><small>${n.sev} · ${n.state === "ready" ? "đang chạy" : n.state === "config" ? "thuật toán có sẵn, chưa cấu hình" : "chưa có thuật toán"}</small>`
+      : `<b>${esc(n.label)}</b>${esc(n.summary || "")}${ups.length ? `<br><small>Dùng: ${esc(ups.join(", "))}</small>` : ""}${downs.length ? `<br><small>Được dùng bởi: ${esc(downs.join(", "))}</small>` : ""}`;
+    tip.hidden = false;
+  });
+  stage.addEventListener("mousemove", e => { if (!tip.hidden) { tip.style.left = Math.min(e.clientX + 14, innerWidth - 380) + "px"; tip.style.top = (e.clientY + 14) + "px"; } });
+  stage.addEventListener("mouseleave", () => { setHighlight(null); tip.hidden = true; });
+  stage.addEventListener("mouseout", e => { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest(".node")) { setHighlight(null); tip.hidden = true; } });
+  stage.addEventListener("click", e => { const el = e.target.closest(".node"); if (el) openFocus(el.dataset.id); });
+  stage.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("node")) openFocus(e.target.dataset.id); });
+
+  function openFocus(id) {
+    if (mode === "focus" && focusId && focusId !== id) history.push(focusId);
+    if (mode !== "focus") history = [];
+    focusId = id; setMode("focus");
+  }
+  function defaultFocus(keep) {
+    const algos = [...keep].filter(i => N[i].type === "algo");
+    return algos.sort((a, b) => OUT[b].length - OUT[a].length)[0];
+  }
+  function renderCrumbs() {
+    const c = $("#crumbs");
+    if (mode !== "focus") { c.hidden = true; return; }
+    c.hidden = false;
+    c.innerHTML = `<button type="button" data-ov>← Toàn cảnh</button>` + (history.length ? ` · <button type="button" data-back>Quay lại ${esc(N[history[history.length - 1]].label)}</button>` : "") + ` · Đang xem: <b style="color:var(--text)">${esc(N[focusId].label)}</b>`;
+  }
+  $("#crumbs").addEventListener("click", e => {
+    if (e.target.closest("[data-ov]")) { history = []; setMode("overview"); }
+    if (e.target.closest("[data-back]")) { focusId = history.pop(); render(); }
+  });
+
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+    tip.hidden = true;
+    render();
+  }
+  document.querySelector(".seg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setMode(b.dataset.mode); });
+  $("#hide-unused").addEventListener("change", render);
+  $("#show-blocks").addEventListener("change", render);
+  function highlightSearch() {
+    const q = norm($("#q").value.trim());
+    stage.querySelectorAll(".node").forEach(el => {
+      const n = N[el.dataset.id];
+      el.classList.toggle("match", !!q && norm([n.label, n.code, n.desc, n.summary].join(" ")).includes(q));
+    });
+  }
+  $("#q").addEventListener("input", highlightSearch);
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 120); });
+
+  // ---------------------------------------------------------------- load
+  fetch("/qc-api/library", { cache: "no-store" })
+    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(lib => { build(lib); render(); })
+    .catch(err => { stage.innerHTML = `<div style="padding:24px;color:var(--muted)">Không tải được dữ liệu (${esc(err.message)}). Mở trang qua http://localhost:8080/qc-api/static/qc-map-sketch.html</div>`; });
+})();
+</script>
+</body>
+</html>
