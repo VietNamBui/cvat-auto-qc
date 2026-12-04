@@ -710,6 +710,182 @@
     fab.style.display = "";
   }
 
+  // ---------------------------------------------------------------- "QC job này" in a job's workspace
+  // One click while annotating (handy in demos): save the annotations (QC reads what CVAT stored),
+  // start QC on this job, follow it, then offer a reload so the new [AUTO-QC] Issues show up.
+
+  var jobCss = [
+    "#qc-job-btn{display:inline-flex;align-items:center;gap:6px;height:32px;margin:0 10px;padding:0 14px;align-self:center;",
+    "border:0;border-radius:16px;background:#1890ff;color:#fff;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}",
+    "#qc-job-btn:hover{background:#40a9ff}#qc-job-btn:disabled{background:#91caff;cursor:progress}",
+    "#qc-job-btn:focus-visible{outline:3px solid rgba(24,144,255,.45);outline-offset:2px}",
+    "#qc-job-btn .qc-spinner{border-color:rgba(255,255,255,.35);border-top-color:#fff}",
+    "#qc-job-toast{position:fixed;left:72px;bottom:24px;z-index:991;max-width:400px;display:flex;align-items:flex-start;gap:10px;",
+    "padding:10px 12px 10px 14px;background:#fff;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.2);",
+    "border-left:4px solid #1890ff;font-size:13px;line-height:1.5;color:#262626}",
+    "#qc-job-toast.qc-ok{border-left-color:#52c41a}#qc-job-toast.qc-bad{border-left-color:#ff4d4f}",
+    "#qc-job-toast .qc-t-text{flex:1}#qc-job-toast .qc-t-sub{font-size:12px;color:#8c8c8c;margin-top:2px}",
+    "#qc-job-toast .qc-spinner{display:inline-block;vertical-align:-2px;margin-right:6px}",
+    "#qc-job-toast .qc-t-reload{margin-top:6px;height:28px;padding:0 12px;border:1px solid #1890ff;border-radius:6px;",
+    "background:#1890ff;color:#fff;font:inherit;cursor:pointer}#qc-job-toast .qc-t-reload:hover{background:#40a9ff}",
+    "#qc-job-done{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4)}",
+    "#qc-job-done .qc-done-box{display:flex;flex-direction:column;align-items:center;gap:16px;min-width:300px;padding:28px 36px;",
+    "background:#fff;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.3);color:#262626;font-size:16px;font-weight:500;text-align:center}",
+    "#qc-job-done .qc-done-spin{width:36px;height:36px;border:4px solid rgba(24,144,255,.2);border-top-color:#1890ff;",
+    "border-radius:50%;animation:qc-spin .8s linear infinite}",
+    "#qc-job-toast .qc-t-x{border:0;background:none;color:#8c8c8c;font-size:18px;line-height:1;padding:0 2px;cursor:pointer}",
+  ].join("");
+  var jobStyle = document.createElement("style");
+  jobStyle.textContent = jobCss;
+  document.head.appendChild(jobStyle);
+
+  var quick = null; // { job, phase: saving | sending | queued | running | done | failed | skipped | refused, qc, msg }
+  var quickFetch = 0;
+  var QUICK_FINISHED = { done: 1, failed: 1, skipped: 1, refused: 1 };
+
+  function ensureJobButton() {
+    var btn = document.getElementById("qc-job-btn");
+    var job = inJobWorkspace() ? currentJobId() : null;
+    if (!job) {
+      if (btn) btn.remove();
+      var t = document.getElementById("qc-job-toast");
+      if (t) t.remove();
+      if (quick && QUICK_FINISHED[quick.phase]) quick = null;
+      return;
+    }
+    if (btn && btn.getAttribute("data-job") !== String(job)) { btn.remove(); btn = null; }
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = "qc-job-btn";
+      btn.type = "button";
+      btn.setAttribute("data-job", String(job));
+      btn.title = "Lưu annotation rồi chạy QC Auto cho job này";
+      btn.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); quickRun(job); });
+    }
+    // Only in CVAT's annotation top bar: while the workspace is still loading there is no bar, and no button.
+    var bar = document.querySelector(".cvat-annotation-header-right-group");
+    if (!bar) { if (btn.parentNode) btn.remove(); return; }
+    if (btn.parentNode !== bar) bar.insertBefore(btn, bar.firstChild);
+    var running = quick && quick.job === job && !QUICK_FINISHED[quick.phase];
+    var label = running ? '<span class="qc-spinner"></span>' + (quick.phase === "saving" ? "Đang lưu…" : "Đang QC…")
+      : ICON + "<span>QC job này</span>";
+    if (btn.getAttribute("data-label") !== label) { btn.innerHTML = label; btn.setAttribute("data-label", label); }
+    btn.disabled = !!running;
+  }
+
+  function saveButton() {
+    return document.querySelector(".cvat-annotation-header-save-button");
+  }
+
+  function isSaving(b) {
+    return !!b && (b.disabled || b.classList.contains("ant-btn-loading") || /saving|đang lưu/i.test(text(b)));
+  }
+
+  // Click CVAT's own Save, then wait until it is done (at most 60 s; no Save button: go on).
+  function saveAnnotations() {
+    var b = saveButton();
+    if (!b || isSaving(b)) return Promise.resolve(false); // no button, or disabled (nothing to save)
+    b.click();
+    return new Promise(function (resolve) {
+      var started = Date.now();
+      (function wait() {
+        if (Date.now() - started > 60000) return resolve(true);
+        if (Date.now() - started > 400 && !isSaving(saveButton())) return resolve(true);
+        setTimeout(wait, 250);
+      })();
+    });
+  }
+
+  function quickRun(job) {
+    if (quick && quick.job === job && !QUICK_FINISHED[quick.phase]) return;
+    quick = { job: job, phase: "saving" };
+    showJobToast();
+    ensureJobButton();
+    saveAnnotations().then(function () {
+      if (!quick || quick.job !== job) return;
+      quick.phase = "sending";
+      showJobToast();
+      return postJson("/qc-api/run", { jobs: [job] }).then(function (d) {
+        if (!quick || quick.job !== job) return;
+        var refused = (d.refused || [])[0];
+        if (refused) { quick.phase = "refused"; quick.msg = refused.reason; }
+        else { quick.phase = "queued"; quickFetch = 0; }
+      });
+    }).catch(function (err) {
+      if (!quick || quick.job !== job) return;
+      quick.phase = "refused";
+      quick.msg = err.message;
+    }).then(function () { showJobToast(); ensureJobButton(); });
+  }
+
+  function followQuick() {
+    if (!quick || QUICK_FINISHED[quick.phase] || (quick.phase !== "queued" && quick.phase !== "running")) return;
+    if (Date.now() - quickFetch < 1500) return;
+    quickFetch = Date.now();
+    var job = quick.job;
+    fetchStatus([job]).then(function (data) {
+      if (!quick || quick.job !== job || !data) return;
+      var qc = (data.jobs || {})[job];
+      if (!qc) return;
+      if (qc.status === "running" || FINISHED[qc.status]) { quick.phase = qc.status; quick.qc = qc; }
+      showJobToast();
+      ensureJobButton();
+    });
+  }
+
+  function showDoneAndReload() {
+    if (document.getElementById("qc-job-done")) return;   // already reloading
+    var m = document.createElement("div");
+    m.id = "qc-job-done";
+    m.setAttribute("role", "alertdialog");
+    m.setAttribute("aria-live", "assertive");
+    m.innerHTML = '<div class="qc-done-box"><span class="qc-done-spin"></span><div>Đã QC xong, đang tải lại trang…</div></div>';
+    document.body.appendChild(m);
+    var url = location.href;
+    setTimeout(function () {
+      try { location.reload(); } catch (e) { location.replace(url); }
+      // still here a few seconds later (reload refused): navigate to the same address instead
+      setTimeout(function () { location.replace(url); }, 4000);
+    }, 1200);
+  }
+
+  function showJobToast() {
+    var t = document.getElementById("qc-job-toast");
+    if (!quick) { if (t) t.remove(); return; }
+    if (!t) {
+      t = document.createElement("div");
+      t.id = "qc-job-toast";
+      t.setAttribute("role", "status");
+      t.addEventListener("click", function (e) {
+        var b = e.target.closest && e.target.closest("button");
+        if (!b) return;
+        if (b.classList.contains("qc-t-reload")) { location.reload(); return; }
+        t.remove();
+        if (quick && QUICK_FINISHED[quick.phase]) quick = null;
+      });
+      document.body.appendChild(t);
+    }
+    var q = quick.qc || {}, html, sub = "", cls = "", reload = false;
+    switch (quick.phase) {
+      case "saving": html = '<span class="qc-spinner"></span>Đang lưu annotation…'; break;
+      case "sending": html = '<span class="qc-spinner"></span>Đang gửi yêu cầu QC…'; break;
+      case "queued": html = '<span class="qc-spinner"></span>Đang chờ QC job #' + quick.job + "…"; break;
+      case "running": html = '<span class="qc-spinner"></span>Đang QC job #' + quick.job + "…"; break;
+      case "done":
+        // A centred pop-up, then reload: the new [AUTO-QC] Issues show up in the reloaded workspace.
+        t.remove();
+        showDoneAndReload();
+        return;
+      case "skipped": html = "Không QC: " + esc(q.message || "job không chạy được"); cls = "qc-bad"; break;
+      case "failed": html = "QC lỗi khi chạy: " + esc(q.message || ""); cls = "qc-bad"; break;
+      default: html = "Không chạy được QC: " + esc(quick.msg || ""); cls = "qc-bad";
+    }
+    t.className = cls;
+    t.innerHTML = '<div class="qc-t-text">' + html + (sub ? '<div class="qc-t-sub">' + sub + "</div>" : "") +
+      (reload ? '<button type="button" class="qc-t-reload">Tải lại trang</button>' : "") +
+      '</div><button type="button" class="qc-t-x" aria-label="Đóng">×</button>';
+  }
+
   var picker = null; // { root, jobs, sel, refused, started, q, mine, me, timer, lastFocus }
   var FINISHED = { done: 1, failed: 1, skipped: 1 };
 
@@ -794,11 +970,18 @@
 
   function shownJobs() {
     var q = picker.q.trim().toLowerCase();
-    return picker.jobs.filter(function (j) {
+    var found = picker.jobs.filter(function (j) {
       if (picker.mine && j.assignee !== picker.me) return false;
       if (!q) return true;
       return ("#" + j.id + " " + (j.task || "") + " " + (j.project || "") + " " + (j.assignee || "")).toLowerCase().indexOf(q) >= 0;
     });
+    // "93" or "#93": the job with exactly that id comes first, then the jobs that only contain it (#293, #393)
+    var m = /^#?(\d+)$/.exec(q);
+    if (m) {
+      var id = Number(m[1]);
+      found.sort(function (a, b) { return (b.id === id) - (a.id === id); });
+    }
+    return found;
   }
 
   function statusHtml(j) {
@@ -1037,6 +1220,7 @@
     debug.visibility = document.visibilityState;
     try { ensureMenu(); } catch (e) { debug.lastError = String(e && e.stack || e); }
     try { ensureFab(); } catch (e) { debug.lastError = String(e && e.stack || e); }
+    try { ensureJobButton(); followQuick(); } catch (e) { debug.lastError = String(e && e.stack || e); }
     try { if (overlay && overlay.style.display !== "none") placeOverlay(); } catch (e) { debug.lastError = String(e && e.stack || e); }
     try { formatIssueComments(); } catch (e) { debug.lastError = String(e && e.stack || e); }
     var cards = findCards();
@@ -1072,7 +1256,7 @@
   new MutationObserver(function (mutations) {
     for (var i = 0; i < mutations.length; i++) {
       var t = mutations[i].target;
-      if (t && t.closest && t.closest(".qc-badge, #qc-fab, #qc-run-modal, #qc-run-toast")) continue; // our own changes
+      if (t && t.closest && t.closest(".qc-badge, #qc-fab, #qc-run-modal, #qc-run-toast, #qc-job-btn, #qc-job-toast, #qc-job-done")) continue; // our own changes
       if (pending) return;
       pending = setTimeout(function () { pending = null; tick(); }, 300);
       return;

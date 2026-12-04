@@ -60,6 +60,34 @@ def test_my_jobs_lists_what_cvat_shows_the_user(api):
     assert "type=annotation" in api.asked[0]
 
 
+def test_my_jobs_reads_every_page(api, monkeypatch):
+    """CVAT caps page_size: older jobs (e.g. job 93 behind #393, #293) sit on later pages."""
+    ids = list(range(250, 0, -1))
+    pages = []
+
+    def paged(path, sid, csrf=None, **kw):
+        page = int(path.split("page=")[1].split("&")[0])
+        pages.append(page)
+        rows = [cvat_job(i) for i in ids[(page - 1) * 100: page * 100]]
+        return {"count": len(ids), "results": rows, "next": "x" if page * 100 < len(ids) else None}
+
+    monkeypatch.setattr(svc, "cvat_get_as_user", paged)
+    d = api.c.get("/qc-api/my-jobs").json()
+    assert pages == [1, 2, 3] and len(d["jobs"]) == 250 and d["more"] == 0
+    assert 93 in {j["id"] for j in d["jobs"]}
+
+
+def test_my_jobs_keeps_what_it_read_when_a_later_page_fails(api, monkeypatch):
+    def flaky(path, sid, csrf=None, **kw):
+        if "page=1&" in path:
+            return {"count": 150, "results": [cvat_job(i) for i in range(150, 50, -1)], "next": "x"}
+        return None
+
+    monkeypatch.setattr(svc, "cvat_get_as_user", flaky)
+    d = api.c.get("/qc-api/my-jobs").json()
+    assert len(d["jobs"]) == 100 and d["more"] == 50
+
+
 def test_my_jobs_needs_a_cvat_login(api):
     api.who["v"] = Viewer(None)
     assert api.c.get("/qc-api/my-jobs").status_code == 401
@@ -140,3 +168,5 @@ def test_manual_run_accepts_any_state_but_only_the_annotation_stage(monkeypatch)
 def test_page_script_has_the_run_dialog(api):
     js = api.c.get("/qc-api/static/qc-status.js").text
     assert "qc-fab" in js and "/qc-api/my-jobs" in js and "/qc-api/run" in js and "Tiến hành QC Auto" in js
+    # one-click QC of the open job, from its annotation workspace
+    assert "qc-job-btn" in js and "QC job này" in js and "cvat-annotation-header-save-button" in js

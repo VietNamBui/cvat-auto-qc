@@ -30,7 +30,7 @@ services:
       # "validation" moves it to the reviewer. Jobs with errors are always sent back (rejected).
       QC_ON_PASS: none
     ports:
-      - "8000:8000"   # with QC_AUTO_RUN=true: webhook target for CVAT, http://host.docker.internal:8000/webhook
+      - "8010:8000"   # host 8010 (8000 is VanoHub backend). Webhook from VanoHub: http://localhost:8010/webhook; CVAT UI uses /qc-api via traefik
     labels:
       # QC status API + badge script for the CVAT UI, same origin: http://localhost:8080/qc-api/...
       traefik.enable: "true"

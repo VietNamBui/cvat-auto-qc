@@ -1,7 +1,7 @@
 # Rule groups: which rules run on which jobs. Edited from the QC Auto page (Group rule);
 # see qc/groups.py for the format. A job runs the rules switched on in every enabled
 # group whose scope contains it.
-rev: 17
+rev: 18
 next_id: 5
 groups:
 - id: g1
@@ -42,7 +42,7 @@ groups:
   name: DMS_Test
   enabled: true
   scope:
-    all: false
+    all: true
     projects: []
     tasks: []
     jobs: [93]
@@ -64,5 +64,5 @@ groups:
   - {id: DMS_015_LIP_CORRESPONDENCE, enabled: true}
   - {id: DMS_016_MOUTH_SHAPE, enabled: true}
   - {id: DMS_026_MOUTH_IMAGE_STATE, enabled: true}
-  updated: '2026-11-15T21:43:06+07:00'
+  updated: '2026-11-30T08:56:39+07:00'
   updated_by: buivi

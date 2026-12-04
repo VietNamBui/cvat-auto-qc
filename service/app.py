@@ -53,6 +53,7 @@ AUTO_RUN = os.getenv("QC_AUTO_RUN", "false").lower() == "true"
 # With QC_AUTO_RUN: poll the whole CVAT instance for submitted jobs (tasks without webhook).
 WATCH = os.getenv("QC_WATCH", "true").lower() == "true"
 MAX_RUN_JOBS = 50  # jobs one "run QC" request may start
+MY_JOBS_MAX_PAGES = 50  # pages of 100 jobs read for the "run QC" picker (5000 jobs)
 WATCH_INTERVAL = float(os.getenv("QC_WATCH_INTERVAL", "5"))
 
 store = JobStateStore()
@@ -620,10 +621,21 @@ def my_jobs(request: Request):
     """Jobs the viewer can see in CVAT (newest first), with the last QC status of each."""
     v = _logged_in(request)
     sid, csrf = request.cookies.get("sessionid"), request.cookies.get("csrftoken")
-    data = cvat_get_as_user("/api/jobs?page_size=200&sort=-id&type=annotation", sid, csrf, timeout=15)
-    if data is None:
-        raise HTTPException(status_code=502, detail="Không đọc được danh sách job từ CVAT")
-    rows = data.get("results") or []
+    # CVAT caps page_size, so follow the pages until there is no "next" (bounded, in case of a huge
+    # instance); a page that fails after the first keeps what was read and reports the rest as "more".
+    rows: list[dict] = []
+    total = 0
+    for page in range(1, MY_JOBS_MAX_PAGES + 1):
+        data = cvat_get_as_user(f"/api/jobs?page_size=100&page={page}&sort=-id&type=annotation",
+                                sid, csrf, timeout=15)
+        if data is None:
+            if page == 1:
+                raise HTTPException(status_code=502, detail="Không đọc được danh sách job từ CVAT")
+            break
+        rows.extend(data.get("results") or [])
+        total = int(data.get("count") or 0)
+        if not data.get("next") or len(rows) >= total:
+            break
     qc = board.get_many([j["id"] for j in rows])
     jobs = [{
         "id": j["id"], "task_id": j.get("task_id"), "task": j.get("task_name"),
@@ -631,7 +643,7 @@ def my_jobs(request: Request):
         "stage": j.get("stage"), "state": j.get("state"), "assignee": _assignee(j),
         "frames": j.get("frame_count"), "blocked": _not_runnable(j), "qc": qc.get(j["id"]),
     } for j in rows]
-    return {"username": v.username, "jobs": jobs, "more": max(0, int(data.get("count") or 0) - len(rows))}
+    return {"username": v.username, "jobs": jobs, "more": max(0, total - len(rows))}
 
 
 class RunIn(BaseModel):
