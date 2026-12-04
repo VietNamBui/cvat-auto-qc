@@ -150,7 +150,7 @@ Nguồn: mô tả của người dùng ngày 15/11/2026 (theo ảnh tham chiếu
 
 ## Danh sách 27 DMS QC rule (mục tiêu)
 
-Thay cho cách đánh số DMS của bản 31–32 luật cũ (`docs/tong-hop-luat-qc.html` vẫn dùng cách đánh số cũ). Repo **không có** file Word 27 rule; nội dung lấy từ yêu cầu ngày 15/11/2026. **Đã có code theo 8 label: DMS-001 … 016 và DMS-026** (DMS-009, DMS-014, DMS-026 chỉ có phần đo / so sánh + giao diện nhận bằng chứng trạng thái mắt / miệng, chưa có nguồn bằng chứng) (rule id `DMS_0xx_...`, tag `dms-0xx`); các rule còn lại chưa. Cột "Hiện có" ghi rule đã có code hoặc phần đã có trong rule khác; phương pháp: A = geometry, B = temporal, C = pixel.
+Thay cho cách đánh số DMS của bản 31–32 luật cũ. Repo **không có** file Word 27 rule; nội dung lấy từ yêu cầu ngày 15/11/2026. **Đã có code theo 8 label: DMS-001 … 016 và DMS-026** (DMS-009, DMS-014, DMS-026 chỉ có phần đo / so sánh + giao diện nhận bằng chứng trạng thái mắt / miệng, chưa có nguồn bằng chứng) (rule id `DMS_0xx_...`, tag `dms-0xx`); các rule còn lại chưa. Cột "Hiện có" ghi rule đã có code hoặc phần đã có trong rule khác; phương pháp: A = geometry, B = temporal, C = pixel.
 
 | ID | Nội dung | Phương pháp | Hiện có |
 |---|---|---|---|
@@ -315,7 +315,6 @@ cvat-auto-qc/
 ├── cvat-overlay/         # chèn qc-status.js vào giao diện CVAT (nginx sub_filter)
 ├── scripts/              # create_sample_projects.py (DMS = face_landmark cũ, chưa cập nhật 8 label), dryrun_rules.py (chạy rule CHỈ ĐỌC), đăng ký webhook
 ├── tests/                # pytest; fixtures/rules/rules.yaml + demo_rules.py là rule chỉ dùng cho test
-├── docs/                 # tong-hop-luat-qc.html: bảng tổng hợp 31 luật (đánh số cũ, chưa theo 27 rule DMS)
 ├── cli.py                # python cli.py --job <id>   |   python cli.py --list-rules
 ├── .env                  # CVAT_URL, tài khoản qc_bot, WEBHOOK_SECRET (không commit, không in ra)
 └── docker-compose.yml    # qc-service + qc-dashboard, chạy chung mạng với CVAT
